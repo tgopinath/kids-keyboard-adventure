@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Art } from '../components/Art';
@@ -178,9 +179,9 @@ export function Numbers({ level }: { level: number | null }) {
   return (
     <Frame round={round} wide hud={<StarPill n={stars} label="stars this round" />}>
       <TargetMark id={expected ? `Digit${expected}` : null} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mx-auto grid w-full max-w-2xl gap-4">
         <div className="flex flex-col gap-4">
-          <Bot text={line.text} say={line.say} mood={mood} className="panel p-4" />
+          <Bot text={line.text} say={line.say} mood={mood} />
           <div className="flex items-center gap-3">
             <span className="whitespace-nowrap text-[15px] font-bold tnum" style={{ color: 'var(--muted)' }}>{Math.min(i + 1, qs.length)} / {qs.length}</span>
             <ProgressBar pct={(i / qs.length) * 100} color="sun" label="Questions answered" />
@@ -200,7 +201,8 @@ export function Numbers({ level }: { level: number | null }) {
           <StarBurst fire={burst} />
         </div>
       </div>
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout="auto" hint={q && (tries >= 2 || (round.hints && tries >= 1)) ? `Digit${expected}` : null} defaultSection="num" />
       </section>
     </Frame>

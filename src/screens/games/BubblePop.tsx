@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import { BotDock } from '../../components/KeyBotToast';
 import { Frame, useRound } from '../../components/Frame';
 import { VirtualKeyboard } from '../../components/VirtualKeyboard';
 import { Bot, ProgressBar, TargetMark } from '../../components/ui';
@@ -111,22 +112,22 @@ export function BubblePop({ level }: { level: number | null }) {
 
   const cols = cfg.count <= 4 ? 4 : cfg.count <= 6 ? 3 : cfg.count <= 8 ? 4 : 5;
   const rows = Math.ceil(cfg.count / cols);
-  const size = Math.min(110, (H - 40) / rows - 12);
+  const size = Math.min(110, (H - 40) / rows - 12, (Math.min(window.innerWidth, 1100) - 72) / cols - 12);
 
   return (
     <Frame round={round} wide hud={<Score n={score} />}>
       <TargetMark id={target?.key} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+      <div className="mx-auto grid w-full max-w-5xl gap-4">
         <div className="flex flex-col gap-4">
-          <Bot text={line.text} say={line.say} mood={mood} className="panel p-4" />
+          <Bot text={line.text} say={line.say} mood={mood} />
           <div className="flex items-center gap-3">
             <span className="whitespace-nowrap text-[15px] font-bold tnum" style={{ color: 'var(--muted)' }}>{popped} / {POPS}</span>
             <ProgressBar pct={(popped / POPS) * 100} label="Bubbles popped" />
           </div>
           {target && (
-            <div className="toy hidden items-center justify-center gap-4 p-4 lg:flex" aria-hidden>
+            <div className="toy mx-auto flex items-center justify-center gap-3 px-4 py-2" aria-hidden>
               <span className="text-[17px] font-bold">Pop</span>
-              <span className="kcap" data-kind={target.key.startsWith('Digit') ? 'number' : 'letter'} style={{ width: 96, height: 96, fontSize: 56, cursor: 'default' }}>{label(target.key)}</span>
+              <span className="kcap" data-kind={target.key.startsWith('Digit') ? 'number' : 'letter'} style={{ width: 64, height: 64, fontSize: 36, cursor: 'default' }}>{label(target.key)}</span>
             </div>
           )}
         </div>
@@ -158,7 +159,8 @@ export function BubblePop({ level }: { level: number | null }) {
           </div>
         </Stage>
       </div>
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout={round.level === 5 ? 'auto' : 'letters'} hint={target && (tries >= 2 || (round.hints && tries >= 1)) ? target.key : null} defaultSection="abc" />
       </section>
     </Frame>

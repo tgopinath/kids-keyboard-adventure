@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BotDock } from '../../components/KeyBotToast';
 import { Frame, useRound } from '../../components/Frame';
 import { VirtualKeyboard } from '../../components/VirtualKeyboard';
 import { Bot, Chest, Confetti, TargetMark } from '../../components/ui';
@@ -112,7 +113,7 @@ export function TreasureHunt({ level }: { level: number | null }) {
   return (
     <Frame round={round} wide hud={<Score n={score} />} resultExtra={prize ? <p className="toy mt-4 px-4 py-3 text-center font-bold">Treasure prize: {prize} for KeyBot! Find it in My Rewards.</p> : undefined}>
       <Confetti fire={fire} />
-      <div className="mb-4"><Bot text={line.text} say={line.say} mood={mood} className="panel p-4" /></div>
+      <Bot text={line.text} say={line.say} mood={mood} />
       <Stage height={360} label="Treasure map">
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           <path d={`M ${stones.map((s) => `${s.x} ${s.y}`).join(' L ')} L 89 ${stones[stones.length - 1].y}`} fill="none" stroke="#fff" strokeWidth={1.4} strokeDasharray="2 2" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 5 }} />
@@ -132,7 +133,8 @@ export function TreasureHunt({ level }: { level: number | null }) {
         </div>
       </Stage>
       <TargetMark id={target} />
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout={round.level >= 4 ? 'auto' : 'letters'} hint={target && (tries >= 2 || (round.hints && tries >= 1)) ? target : null} />
       </section>
     </Frame>

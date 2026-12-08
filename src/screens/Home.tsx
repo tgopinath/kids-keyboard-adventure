@@ -1,5 +1,5 @@
-import { Check, ChevronRight, Flame, Gamepad2, Gift, Keyboard, Map, Play, Settings, ShieldCheck, Sparkles, TrendingUp, Type } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Award, Check, CheckCircle2, Flame, Gift, Play, Settings, ShieldCheck, Star } from 'lucide-react';
+import { useState } from 'react';
 import { Art } from '../components/Art';
 import { Bot, Chest, CoinPill, Confetti, Modal, ProgressBar, StarPill } from '../components/ui';
 import { ACTIVITIES, PATH, routeFor } from '../lib/activities';
@@ -8,6 +8,9 @@ import { actions, nextLesson, useStore } from '../lib/store';
 import { go } from '../lib/router';
 import { sfx, speak } from '../lib/audio';
 import { useMedia } from '../lib/useMedia';
+import { SECTION_OF, sectionOfMetric, secVars } from '../lib/sections';
+import { ACTIVITY_PIC, HubArt } from '../components/HubArt';
+import { PicTile } from './Hubs';
 
 export const AVATARS = ['cat', 'dog', 'fish', 'elephant', 'zebra', 'rocket', 'star', 'sun'];
 
@@ -43,18 +46,7 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function Tile({ title, sub, icon, to }: { title: string; sub: string; icon: ReactNode; to: string }) {
-  return (
-    <button type="button" onClick={() => go(to)} className="panel flex min-h-[84px] items-center gap-3 p-4 text-left transition-colors hover:border-[var(--border-strong)]" aria-label={`${title}. ${sub}`}>
-      <span className="icon-tile" aria-hidden>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-bold leading-snug">{title}</span>
-        <span className="block text-[14px] muted">{sub}</span>
-      </span>
-      <ChevronRight size={18} className="muted shrink-0" aria-hidden />
-    </button>
-  );
-}
+const METRIC_PIC: Record<string, string> = { learn: 'find', games: 'games', words: 'island', practice: 'practice', rewards: 'rewards', progress: 'progress', streak: 'progress' };
 
 function Daily() {
   const daily = useStore((s) => s.daily);
@@ -82,9 +74,12 @@ function Daily() {
           const done = p >= d.goal;
           const claimed = daily.claimed[i];
           return (
-            <li key={d.metric} className="toy flex flex-col gap-3 p-4">
-              <span className="text-[15px] font-bold">{d.label}</span>
-              <ProgressBar pct={(p / d.goal) * 100} color={done ? 'good' : 'primary'} label={`${d.label}: ${p} of ${d.goal}`} />
+            <li key={d.metric} className="toy sec-tile flex flex-col gap-3 p-4" style={secVars(done ? 'words' : sectionOfMetric(d.metric))}>
+              <span className="flex items-center gap-3">
+                <HubArt name={done ? 'rewards' : METRIC_PIC[sectionOfMetric(d.metric)]} size={44} />
+                <span className="text-[15px] font-bold">{d.label}</span>
+              </span>
+              <ProgressBar pct={(p / d.goal) * 100} label={`${d.label}: ${p} of ${d.goal}`} />
               {claimed ? (
                 <span className="flex items-center gap-2 font-bold" style={{ color: 'var(--good)' }}><Check size={20} aria-hidden /> Treasure opened</span>
               ) : done ? (
@@ -144,51 +139,51 @@ export function Home() {
       <h1 className="mt-2 text-[26px] sm:text-[30px]">{s.profile.name ? `Hi ${s.profile.name}` : 'Kids Keyboard Adventure'}</h1>
       <p className="mt-1 muted">Learn the keyboard with KeyBot, one small step at a time.</p>
 
-      <section className="mt-5 grid items-stretch gap-4 lg:grid-cols-[1fr_1fr]">
-        <div className="panel p-4 sm:p-5">
-          <Bot text={line} mood="wave" size={small ? 52 : 60} />
-        </div>
-        <div className="panel flex flex-col gap-3 p-4 sm:p-5">
+      <Bot text={line} mood="wave" />
+      <section className="panel sec-tile mt-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" style={secVars(next ? SECTION_OF[next.activity] : 'words')} aria-label="Next lesson">
+        <HubArt name={next ? ACTIVITY_PIC[next.activity] : 'path'} size={small ? 72 : 88} />
+        <div className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
-            <span className="eyebrow">{next ? `Next lesson · ${PATH.indexOf(next) + 1} of ${PATH.length}` : 'All lessons done'}</span>
+            <span className="eyebrow" style={{ color: 'var(--sec-ink)' }}>{next ? `Next lesson · ${PATH.indexOf(next) + 1} of ${PATH.length}` : 'All lessons done'}</span>
             <span className="text-[14px] font-bold tnum muted">{pct}% done</span>
           </span>
-          <span>
-            <span className="block text-[20px] font-bold leading-snug">{next ? next.title : 'You finished the path'}</span>
-            <span className="block text-[14px] muted">{next ? ACTIVITIES[next.activity].name : 'Replay any lesson from the path.'}</span>
-          </span>
-          <ProgressBar pct={pct} label="Lessons completed" />
-          <span className="flex flex-wrap items-center gap-2">
-            <button type="button" className="btn btn-primary" onClick={() => go(next ? routeFor(next.activity, next.level) : '/path')} aria-label={next ? `Start learning: lesson ${PATH.indexOf(next) + 1}, ${next.title}` : 'See all lessons'}>
-              <Play size={18} fill="currentColor" aria-hidden /> Start learning
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('/path')}>All lessons</button>
-          </span>
+          <span className="mt-1 block text-[20px] font-bold leading-snug">{next ? next.title : 'You finished the path'}</span>
+          <span className="block text-[14px] muted">{next ? ACTIVITIES[next.activity].name : 'Replay any lesson from the path.'}</span>
+          <div className="mt-3"><ProgressBar pct={pct} label="Lessons completed" /></div>
         </div>
+        <span className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-stretch">
+          <button type="button" className="btn btn-primary" onClick={() => go(next ? routeFor(next.activity, next.level) : '/path')} aria-label={next ? `Start learning: lesson ${PATH.indexOf(next) + 1}, ${next.title}` : 'See all lessons'}>
+            <Play size={18} fill="currentColor" aria-hidden /> Start learning
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('/path')}>All lessons</button>
+        </span>
       </section>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ['Level', String(lv.level)],
-          ['Stars', String(s.stars)],
-          ['Lessons done', `${s.lessons.length} / ${PATH.length}`],
-          ['Day streak', String(s.streak.count)],
-        ].map(([k, v]) => (
-          <div key={k} className="panel px-4 py-3">
-            <dt className="text-[13px] muted">{k}</dt>
-            <dd className="m-0 text-[22px] font-bold tnum">{v}</dd>
+        {([
+          ['Level', String(lv.level), 'practice', Award],
+          ['Stars', String(s.stars), 'rewards', Star],
+          ['Lessons done', `${s.lessons.length} / ${PATH.length}`, 'words', CheckCircle2],
+          ['Day streak', String(s.streak.count), 'streak', Flame],
+        ] as const).map(([k, v, sec, I]) => (
+          <div key={k} className="panel sec-tile flex items-center gap-3 px-4 py-3" style={secVars(sec)}>
+            <span className="sec-art" style={{ width: 40, height: 40, color: 'var(--sec-ink)' }} aria-hidden><I size={22} strokeWidth={2.2} /></span>
+            <span>
+              <dt className="text-[13px] muted">{k}</dt>
+              <dd className="m-0 text-[22px] font-bold tnum leading-tight" style={{ color: 'var(--sec-ink)' }}>{v}</dd>
+            </span>
           </div>
         ))}
       </dl>
 
       <h2 className="mt-8 text-[18px]">Places to play</h2>
       <section className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Places to play">
-        <Tile title="Learn the keyboard" sub="Meet, find and remember keys" to="/learn" icon={<Keyboard size={20} aria-hidden />} />
-        <Tile title="Typing games" sub="Five games to play" to="/games" icon={<Gamepad2 size={20} aria-hidden />} />
-        <Tile title="Word adventure" sub="Build words, island by island" to="/words" icon={<Map size={20} aria-hidden />} />
-        <Tile title="Typing challenge" sub="Letters, words, sentences" to="/practice" icon={<Type size={20} aria-hidden />} />
-        <Tile title="My rewards" sub="Badges, trophies, robot shop" to="/rewards" icon={<Sparkles size={20} aria-hidden />} />
-        <Tile title="My progress" sub="See how you are growing" to="/progress" icon={<TrendingUp size={20} aria-hidden />} />
+        <PicTile title="Learn the keyboard" sub="Meet, find and remember keys" to="/learn" pic="keyboard" section="learn" />
+        <PicTile title="Typing games" sub="Five games to play" to="/games" pic="games" section="games" />
+        <PicTile title="Word adventure" sub="Build words, island by island" to="/words" pic="island" section="words" />
+        <PicTile title="Typing challenge" sub="Letters, words, sentences" to="/practice" pic="practice" section="practice" />
+        <PicTile title="My rewards" sub="Badges, trophies, robot shop" to="/rewards" pic="rewards" section="rewards" />
+        <PicTile title="My progress" sub="See how you are growing" to="/progress" pic="progress" section="progress" />
       </section>
 
       <div className="mt-8"><Daily /></div>

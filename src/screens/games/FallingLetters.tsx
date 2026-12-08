@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import { BotDock } from '../../components/KeyBotToast';
 import { Frame, useRound } from '../../components/Frame';
 import { VirtualKeyboard } from '../../components/VirtualKeyboard';
 import { ProgressBar, TargetMark } from '../../components/ui';
@@ -156,7 +157,8 @@ export function FallingLetters({ level }: { level: number | null }) {
       </div>
       <p className="sr-only" aria-live="polite">{lowest ? `Falling: ${lowest.key.replace('Key', '')}` : ''}</p>
       <TargetMark id={lowest?.key} />
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout="letters" glow={showHint && lowest ? [lowest.key] : []} />
       </section>
     </Frame>

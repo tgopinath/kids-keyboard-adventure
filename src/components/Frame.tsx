@@ -9,6 +9,8 @@ import { sfx, speak, stopSpeaking, unlockAudio } from '../lib/audio';
 import { go } from '../lib/router';
 import { Bot, Confetti, Modal, Stars, Toggle, TopBar, ICONS, LockBadge } from './ui';
 import { KeyBot } from './KeyBot';
+import { ACTIVITY_PIC, HubArt } from './HubArt';
+import { SECTION_OF, secVars } from '../lib/sections';
 
 export type Phase = 'ready' | 'play' | 'done';
 
@@ -266,13 +268,18 @@ export function Frame({ round, title, children, hud, introText, introExtra, read
   const [showLevels, setShowLevels] = useState(false);
 
   return (
-    <div className={`mx-auto w-full px-4 pb-10 sm:px-6 ${wide ? 'max-w-[1400px]' : 'max-w-[1200px]'}`}>
+    <div className={`mx-auto w-full px-4 pb-10 sm:px-6 ${wide ? 'max-w-[1400px]' : 'max-w-[1200px]'}`} style={secVars(SECTION_OF[round.activity])}>
       <TopBar title={title ?? meta.name} parent={meta.parent} onPause={round.phase === 'play' ? round.pause : undefined}>
         {hud}
       </TopBar>
       {round.phase === 'ready' ? (
-        <motion.section className="panel mx-auto mt-2 max-w-2xl p-5 sm:p-6" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} aria-label={`${meta.name} start`}>
+        <motion.section className="panel sec-tile mx-auto mt-2 max-w-2xl p-5 sm:p-6" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} aria-label={`${meta.name} start`}>
           <Bot text={introText ?? meta.intro} mood="wave" />
+          <div className="flex flex-col items-center gap-2 text-center">
+            <HubArt name={ACTIVITY_PIC[round.activity]} size={96} />
+            <h2 className="text-[22px]">{title ?? meta.name}</h2>
+            <p className="max-w-md muted">{introText ?? meta.intro}</p>
+          </div>
           {introExtra}
           <div className="mt-6">
             <button type="button" className="mx-auto mb-3 flex min-h-[44px] items-center gap-2 text-[15px] font-bold" onClick={() => setShowLevels((v) => !v)} aria-expanded={showLevels}>

@@ -6,6 +6,7 @@ import {
 import { useState } from 'react';
 import { useMedia } from '../lib/useMedia';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
+import { BotDock } from '../components/KeyBotToast';
 import { Art, Dots } from '../components/Art';
 import { Bot, Confetti, ProgressBar, TopBar } from '../components/ui';
 import { KEYS, LETTER_SAY, spokenName } from '../lib/keys';
@@ -130,8 +131,8 @@ export function MeetKeyboard() {
       <TopBar title="Meet Your Keyboard" parent="/learn">
         {caps && <span className="sticker">Caps on</span>}
       </TopBar>
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <Bot text={line.text} say={line.say} mood={mood} nonce={n} className="panel p-4" />
+      <div className="mx-auto grid w-full max-w-3xl gap-4">
+        <Bot text={line.text} say={line.say} mood={mood} nonce={n} />
         <section className="panel relative flex min-h-[200px] items-center sm:min-h-[260px] justify-center gap-6 overflow-hidden p-5 sm:gap-10" style={{ background: 'var(--surface)' }} aria-live="polite" aria-label="The key you pressed">
           <AnimatePresence mode="popLayout">
             <motion.div key={`${current}-${n}`} className="flex flex-nowrap items-center justify-center gap-4 sm:gap-10" initial={{ scale: 0.4, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 18 }}>
@@ -150,7 +151,8 @@ export function MeetKeyboard() {
         </section>
       </div>
 
-      <section className="panel mt-4 p-3 sm:p-5" aria-label="Keyboard">
+      <BotDock />
+      <section className="panel p-3 sm:p-5" aria-label="Keyboard">
         <VirtualKeyboard layout="auto" glow={current ? [current] : []} caps={caps} clickSound={false} />
       </section>
 

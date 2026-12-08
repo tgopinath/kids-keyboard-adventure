@@ -61,6 +61,16 @@
   --border-strong: #cfcfdb;
   --elev-1: 0 1px 2px rgba(20, 20, 40, 0.05), 0 1px 3px rgba(20, 20, 40, 0.04);
   --elev-2: 0 2px 6px rgba(20, 20, 40, 0.06), 0 12px 32px -12px rgba(20, 20, 40, 0.14);
+
+  /* section colour identities: base (marks), soft (backdrops), ink (AA text on soft and on surface) */
+  --sec-learn: #3b82f6; --sec-learn-soft: #e5effe; --sec-learn-ink: #1d4ed8;
+  --sec-games: #ec4899; --sec-games-soft: #fde6f2; --sec-games-ink: #be185d;
+  --sec-words: #10b981; --sec-words-soft: #ddf6ec; --sec-words-ink: #047857;
+  --sec-practice: #8b5cf6; --sec-practice-soft: #eee8fe; --sec-practice-ink: #6d28d9;
+  --sec-rewards: #f59e0b; --sec-rewards-soft: #fef1d4; --sec-rewards-ink: #a34a06;
+  --sec-progress: #14b8a6; --sec-progress-soft: #d9f5f1; --sec-progress-ink: #0f766e;
+  --sec-streak: #f97316; --sec-streak-soft: #ffe9d9; --sec-streak-ink: #b93a0a;
+  --star-empty: #9a9aae;
   --radius: 16px;
   --radius-lg: 20px;
   --focus: #3d5afe;
@@ -105,6 +115,15 @@
     --k-space: #2f2a5a;
     --k-hidden: #3a355f;
     --focus: #a3afff;
+  --sec-learn: #60a5fa; --sec-learn-soft: #16263f; --sec-learn-ink: #93c5fd;
+  --sec-games: #f472b6; --sec-games-soft: #36162b; --sec-games-ink: #f9a8d4;
+  --sec-words: #34d399; --sec-words-soft: #0f2e25; --sec-words-ink: #6ee7b7;
+  --sec-practice: #a78bfa; --sec-practice-soft: #261d44; --sec-practice-ink: #c4b5fd;
+  --sec-rewards: #fbbf24; --sec-rewards-soft: #33270d; --sec-rewards-ink: #fcd34d;
+  --sec-progress: #2dd4bf; --sec-progress-soft: #0f2f2c; --sec-progress-ink: #5eead4;
+  --sec-streak: #fb923c; --sec-streak-soft: #351f10; --sec-streak-ink: #fdba74;
+  --star-empty: #c9c9dc;
+
     --border: #30303d;
     --border-strong: #444456;
     --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -148,6 +167,15 @@
   --k-space: #2f2a5a;
   --k-hidden: #3a355f;
   --focus: #a3afff;
+  --sec-learn: #60a5fa; --sec-learn-soft: #16263f; --sec-learn-ink: #93c5fd;
+  --sec-games: #f472b6; --sec-games-soft: #36162b; --sec-games-ink: #f9a8d4;
+  --sec-words: #34d399; --sec-words-soft: #0f2e25; --sec-words-ink: #6ee7b7;
+  --sec-practice: #a78bfa; --sec-practice-soft: #261d44; --sec-practice-ink: #c4b5fd;
+  --sec-rewards: #fbbf24; --sec-rewards-soft: #33270d; --sec-rewards-ink: #fcd34d;
+  --sec-progress: #2dd4bf; --sec-progress-soft: #0f2f2c; --sec-progress-ink: #5eead4;
+  --sec-streak: #fb923c; --sec-streak-soft: #351f10; --sec-streak-ink: #fdba74;
+  --star-empty: #c9c9dc;
+
   --border: #30303d;
   --border-strong: #444456;
   --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -184,6 +212,14 @@
   --k-glow: #ffd400;
   --focus: #000000;
   --bw: 3.5px;
+  --sec-learn: #1d4ed8; --sec-learn-soft: #ffffff; --sec-learn-ink: #1e3a8a;
+  --sec-games: #be185d; --sec-games-soft: #ffffff; --sec-games-ink: #831843;
+  --sec-words: #047857; --sec-words-soft: #ffffff; --sec-words-ink: #064e3b;
+  --sec-practice: #6d28d9; --sec-practice-soft: #ffffff; --sec-practice-ink: #4c1d95;
+  --sec-rewards: #b45309; --sec-rewards-soft: #ffffff; --sec-rewards-ink: #78350f;
+  --sec-progress: #0f766e; --sec-progress-soft: #ffffff; --sec-progress-ink: #134e4a;
+  --sec-streak: #c2410c; --sec-streak-soft: #ffffff; --sec-streak-ink: #7c2d12;
+  --star-empty: #000000;
   --border: #000000;
   --border-strong: #000000;
   --elev-1: none;
@@ -258,6 +294,10 @@ button { font: inherit; color: inherit; }
 }
 
 @layer components {
+/* section-tinted tiles */
+.sec-tile { background: color-mix(in oklab, var(--sec-soft) 88%, var(--surface)); border-color: color-mix(in oklab, var(--sec-base) 28%, var(--border)); }
+.sec-art { display: grid; place-items: center; flex: none; border-radius: 14px; background: var(--sec-soft); }
+.sec-ink { color: var(--sec-ink); }
 /* Calm shell surfaces (Kolam): hairline borders, soft elevation */
 .toy {
   background: var(--surface);

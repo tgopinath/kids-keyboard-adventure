@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Rabbit, Snail, Turtle } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BotDock } from '../../components/KeyBotToast';
 import { Frame, useRound } from '../../components/Frame';
 import { VirtualKeyboard } from '../../components/VirtualKeyboard';
 import { ProgressBar, TargetMark } from '../../components/ui';
@@ -206,7 +207,8 @@ export function LetterCatcher({ level }: { level: number | null }) {
           </AnimatePresence>
         </Stage>
       </div>
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout="letters" glow={round.hints ? [target] : []} />
       </section>
     </Frame>

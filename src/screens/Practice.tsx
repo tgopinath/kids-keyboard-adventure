@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Bot, Confetti, ProgressBar, TargetMark } from '../components/ui';
@@ -121,9 +122,9 @@ export function Practice({ level }: { level: number | null }) {
         </ol>
       }>
       <Confetti fire={fire} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+      <div className="mx-auto grid w-full max-w-4xl gap-4">
         <div className="flex flex-col gap-4">
-          <Bot text={line.text} say={line.say} mood={mood} className="panel p-4" />
+          <Bot text={line.text} say={line.say} mood={mood} />
           <div className="flex items-center gap-3">
             <span className="whitespace-nowrap text-[15px] font-bold tnum" style={{ color: 'var(--muted)' }}>{Math.min(i + 1, items.length)} / {items.length}</span>
             <ProgressBar pct={(i / items.length) * 100} label="Lines typed" />
@@ -145,7 +146,8 @@ export function Practice({ level }: { level: number | null }) {
       </div>
       <p className="sr-only" aria-live="polite">{nextChar ? `Next: ${nextChar === ' ' ? 'space' : nextChar}` : ''}</p>
       <TargetMark id={nextChar ? idForChar(nextChar) : null} />
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout="auto" glow={nextChar ? [idForChar(nextChar) ?? ''] : []} />
       </section>
       <p className="mt-3 text-center text-[15px]" style={{ color: 'var(--muted)' }}>Made a mistake? Press Backspace to fix it.</p>

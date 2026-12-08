@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Eye } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Bot, ProgressBar, StarBurst, StarPill, TargetMark } from '../components/ui';
@@ -127,8 +128,8 @@ export function Memory({ level }: { level: number | null }) {
   return (
     <Frame round={round} wide hud={<StarPill n={stars} label="stars this round" />}>
       <TargetMark id={step === 'guess' ? current : null} />
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <Bot text={line.text} say={line.say} mood={mood} className="panel p-4" />
+      <div className="mx-auto grid w-full max-w-2xl gap-4">
+        <Bot text={line.text} say={line.say} mood={mood} />
         <div className="panel relative flex items-center justify-center gap-4 p-4">
           {step === 'look' ? (
             <div className="flex items-center gap-4" role="timer" aria-live="polite">
@@ -152,7 +153,8 @@ export function Memory({ level }: { level: number | null }) {
         <span className="whitespace-nowrap text-[15px] font-bold tnum" style={{ color: 'var(--muted)' }}>Board {Math.min(board + 1, BOARDS)} of {BOARDS}</span>
         <ProgressBar pct={(done / total) * 100} color="grape" label="Hidden keys found" />
       </div>
-      <section className="panel mt-4 p-3 sm:p-5" aria-label="Keyboard to remember">
+      <BotDock />
+      <section className="panel p-3 sm:p-5" aria-label="Keyboard to remember">
         <VirtualKeyboard layout="letters" interactive={false} hidden={step === 'guess' ? hidden : []} current={current} good={good} />
       </section>
       <p className="mt-3 text-center text-[15px]" style={{ color: 'var(--muted)' }}>Tap a letter above, or press it on your keyboard.</p>

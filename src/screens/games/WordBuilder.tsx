@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BotDock } from '../../components/KeyBotToast';
 import { Frame, useRound, type Round } from '../../components/Frame';
 import { VirtualKeyboard } from '../../components/VirtualKeyboard';
 import { Art } from '../../components/Art';
@@ -106,9 +107,9 @@ export function WordBoard({ round, words, scoring, onWordDone }: { round: Round;
   return (
     <>
       <Confetti fire={fire} count={30} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <div className="mx-auto grid w-full max-w-3xl gap-4">
         <div className="flex flex-col gap-4">
-          <Bot text={line.text} say={line.say} mood={mood} className="panel p-4" />
+          <Bot text={line.text} say={line.say} mood={mood} />
           <div className="flex items-center gap-3">
             <span className="whitespace-nowrap text-[15px] font-bold tnum" style={{ color: 'var(--muted)' }}>Word {Math.min(w + 1, words.length)} of {words.length}</span>
             <ProgressBar pct={(w / words.length) * 100} label="Words built" />
@@ -130,7 +131,8 @@ export function WordBoard({ round, words, scoring, onWordDone }: { round: Round;
         </Stage>
       </div>
       <TargetMark id={letter ? `Key${letter}` : null} />
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout="letters" hint={showHint && letter ? `Key${letter}` : null} />
       </section>
     </>

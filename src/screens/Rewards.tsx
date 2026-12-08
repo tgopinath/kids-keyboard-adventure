@@ -1,6 +1,8 @@
 import { Check, Coins, Lock, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { KeyBot } from '../components/KeyBot';
+import { HubArt } from '../components/HubArt';
+import { secVars } from '../lib/sections';
 import { Bot, CoinPill, ICONS, StarPill, TopBar } from '../components/ui';
 import { ACTIVITIES, type ActivityId } from '../lib/activities';
 import { BADGES, SHOP, TROPHY_NAMES, type ShopItem, type Slot } from '../lib/rewards';
@@ -8,10 +10,10 @@ import { actions, useStore } from '../lib/store';
 import { sfx, speak } from '../lib/audio';
 
 const TABS = [
-  { id: 'badges', name: 'Badges' },
-  { id: 'trophies', name: 'Trophies' },
-  { id: 'shop', name: 'Robot Shop' },
-  { id: 'worlds', name: 'Worlds' },
+  { id: 'badges', name: 'Badges', pic: 'badges' },
+  { id: 'trophies', name: 'Trophies', pic: 'rewards' },
+  { id: 'shop', name: 'Robot Shop', pic: 'robot' },
+  { id: 'worlds', name: 'Worlds', pic: 'world' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 const SLOT_NAMES: Record<Exclude<Slot, 'world'>, string> = { skin: 'Colours', head: 'Hats', face: 'Glasses', neck: 'Neck' };
@@ -67,9 +69,9 @@ export function Rewards() {
         </div>
       </section>
 
-      <div className="kb-tabs mt-5 justify-start" role="tablist" aria-label="Reward sections">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="tablist" aria-label="Reward sections">
         {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={tab === t.id} className="kb-tab" onClick={() => setTab(t.id)}>{t.name}</button>
+          <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={tab === t.id} className="panel sec-tile flex min-h-[64px] items-center gap-2 py-2 pl-2 pr-4 text-[15px] font-bold" style={{ ...secVars('rewards'), borderColor: tab === t.id ? 'var(--sec-base)' : undefined, boxShadow: tab === t.id ? 'inset 0 0 0 1px var(--sec-base)' : undefined }} onClick={() => setTab(t.id)}><HubArt name={t.pic} size={48} /> {t.name}</button>
         ))}
       </div>
 

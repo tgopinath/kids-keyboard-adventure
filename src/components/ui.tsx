@@ -1,11 +1,11 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft, Blocks, BookOpen, Compass, Coins, Flame, Gamepad2, Gem, Hash, Lock, MousePointerClick, Pause, Sparkles,
-  Star, Target, Trophy, Volume2, Zap, type LucideIcon,
+  Star, Target, Trophy, Zap, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyBot, type Mood } from './KeyBot';
-import { speak } from '../lib/audio';
+import { type Mood } from './KeyBot';
+import { botSay } from './KeyBotToast';
 import { useStore } from '../lib/store';
 import { back } from '../lib/router';
 
@@ -32,7 +32,7 @@ export function CoinPill({ n }: { n: number }) {
 export function ProgressBar({ pct, color = 'primary', label }: { pct: number; color?: string; label: string }) {
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-2)', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
-      <motion.div className="h-full rounded-full" style={{ background: tone(color) }} initial={{ width: 0 }} animate={{ width: `${Math.max(0, Math.min(100, pct))}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
+      <motion.div className="h-full rounded-full" style={{ background: color === 'primary' ? 'var(--sec, var(--primary))' : tone(color) }} initial={{ width: 0 }} animate={{ width: `${Math.max(0, Math.min(100, pct))}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
     </div>
   );
 }
@@ -60,44 +60,16 @@ export function TopBar({ title, parent = '/', onPause, children }: { title: stri
 }
 
 /**
- * KeyBot with a speech bubble. Text is read aloud when it changes (if voice is on); the speaker
- * button repeats it. The bubble is a polite live region for screen readers.
+ * KeyBot's message. It is not drawn in the page: it goes to the bottom popup (KeyBotToast), which speaks it
+ * and closes when done. Props that used to size the card are accepted and ignored.
  */
-export function Bot({ text, say, mood = 'happy', size = 56, side = 'left', className = '', speakOnChange = true, nonce }: {
+export function Bot({ text, say, mood = 'happy', nonce }: {
   text: string; say?: string; mood?: Mood; size?: number; side?: 'left' | 'top'; className?: string; speakOnChange?: boolean; nonce?: number;
 }) {
-  const voice = useStore((s) => s.settings.voice);
-  const [typing, setTyping] = useState(false);
-  const first = useRef(true);
   useEffect(() => {
-    if (!text) return;
-    setTyping(true);
-    const t = window.setTimeout(() => setTyping(false), first.current ? 0 : 260);
-    first.current = false;
-    if (speakOnChange) speak(say ?? text);
-    return () => window.clearTimeout(t);
-  }, [text, say, speakOnChange, nonce]);
-  return (
-    <div className={`flex ${side === 'top' ? 'flex-col items-center text-center' : 'items-start'} gap-3 ${className}`}>
-      <div className="shrink-0"><KeyBot mood={mood} size={Math.min(size, 72)} /></div>
-      <div className={`bubble ${side === 'top' ? 'up' : ''} min-w-0 flex-1`} aria-live="polite">
-        {typing ? (
-          <span className="inline-flex gap-1.5 py-2" aria-label="KeyBot is talking">
-            {[0, 1, 2].map((i) => (
-              <motion.span key={i} className="block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--muted)' }} animate={{ y: [0, -5, 0] }} transition={{ duration: 0.5, repeat: Infinity, delay: i * 0.12 }} />
-            ))}
-          </span>
-        ) : (
-          <span>{text}</span>
-        )}
-        {voice && text && (
-          <button type="button" onClick={() => speak(say ?? text)} className="ml-1 inline-flex h-11 w-11 -my-2 items-center justify-center rounded-full align-middle" style={{ color: 'var(--primary-strong)' }} aria-label="Hear KeyBot again">
-            <Volume2 size={18} aria-hidden />
-          </button>
-        )}
-      </div>
-    </div>
-  );
+    if (text) botSay(text, say, mood);
+  }, [text, say, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 export function Modal({ open, onClose, label, children, wide = false }: { open: boolean; onClose?: () => void; label: string; children: ReactNode; wide?: boolean }) {
@@ -226,7 +198,7 @@ export function Stars({ n, of = 3, size = 22 }: { n: number; of?: number; size?:
   return (
     <span className="inline-flex gap-0.5" aria-label={`${n} of ${of} stars`}>
       {Array.from({ length: of }, (_, i) => (
-        <Star key={i} size={size} fill={i < n ? 'var(--sun)' : 'transparent'} stroke={i < n ? '#b7860b' : 'var(--border-strong)'} strokeWidth={1.8} aria-hidden />
+        <Star key={i} size={size} fill={i < n ? 'var(--sun)' : 'transparent'} stroke={i < n ? '#b7860b' : 'var(--star-empty)'} strokeWidth={i < n ? 1.6 : 1.8} aria-hidden />
       ))}
     </span>
   );

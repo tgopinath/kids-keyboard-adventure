@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Volume2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Art } from '../components/Art';
@@ -149,9 +150,9 @@ export function Alphabet({ level }: { level: number | null }) {
   return (
     <Frame round={round} wide hud={<StarPill n={stars} label="stars this round" />} readyBelow={<Gallery />}>
       <TargetMark id={a ? `Key${a.letter}` : null} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+      <div className="mx-auto grid w-full max-w-xl gap-4">
         <div className="flex flex-col gap-4">
-          <Bot text={line.text} say={line.say} mood={mood} className="panel p-4" />
+          <Bot text={line.text} say={line.say} mood={mood} />
           <div className="flex items-center gap-3">
             <span className="whitespace-nowrap text-[15px] font-bold tnum" style={{ color: 'var(--muted)' }}>{Math.min(q + 1, list.length)} / {list.length}</span>
             <ProgressBar pct={(q / list.length) * 100} label="Letters done" />
@@ -169,7 +170,8 @@ export function Alphabet({ level }: { level: number | null }) {
           )}
         </div>
       </div>
-      <section className="panel mt-4 p-3 sm:p-5">
+      <BotDock />
+      <section className="panel p-3 sm:p-5">
         <VirtualKeyboard layout="auto" hint={a && (tries >= 2 || (round.hints && tries >= 1)) ? `Key${a.letter}` : null} good={good} />
       </section>
     </Frame>

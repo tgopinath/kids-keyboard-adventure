@@ -6,6 +6,7 @@ import { actions, onBadges, useStore } from './lib/store';
 import { useRoute, go } from './lib/router';
 import { BADGES } from './lib/rewards';
 import { ICONS } from './components/ui';
+import { KeyBotToast, botClose } from './components/KeyBotToast';
 import { Home } from './screens/Home';
 import { LearnHub, GamesHub } from './screens/Hubs';
 
@@ -37,6 +38,12 @@ const SettingsScreen = screen(() => import('./screens/Settings'), 'SettingsScree
 
 
 function useAppEffects() {
+  // a new screen starts with a clean slate: the previous screen's KeyBot message closes
+  useEffect(() => {
+    const on = () => botClose();
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
   const settings = useStore((s) => s.settings);
   useEffect(() => installPhysicalKeyboard(), []);
   useEffect(() => {
@@ -165,6 +172,7 @@ export default function App() {
         <Suspense fallback={null}>{screen}</Suspense>
       </main>
       <BadgeToasts />
+      <KeyBotToast />
     </MotionConfig>
   );
 }
