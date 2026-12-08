@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
-import { Bot, ProgressBar, StarBurst, StarPill, TargetMark } from '../components/ui';
+import { Bot, ProgressBar, StarBurst, TargetMark } from '../components/ui';
 import type { Mood } from '../components/KeyBot';
 import { LETTER_IDS, LETTER_ROWS, LETTER_SAY } from '../lib/keys';
 import { shuffle } from '../lib/adaptive';
@@ -31,7 +31,7 @@ export function Memory({ level }: { level: number | null }) {
   const [mood, setMood] = useState<Mood>('thinking');
   const [line, setLine] = useState({ text: '', say: '' });
   const [burst, setBurst] = useState(0);
-  const [stars, setStars] = useState(0);
+  const [, setStars] = useState(0);
   const [good, setGood] = useState<string | null>(null);
   const busy = useRef(false);
   const current = hidden[0] ?? null;
@@ -126,7 +126,7 @@ export function Memory({ level }: { level: number | null }) {
   const done = board * count + (count - hidden.length) * (step === 'guess' ? 1 : 0);
 
   return (
-    <Frame round={round} wide hud={<StarPill n={stars} label="stars this round" />}>
+    <Frame round={round} wide>
       <TargetMark id={step === 'guess' ? current : null} />
       <div className="mx-auto grid w-full max-w-2xl gap-4">
         <Bot text={line.text} say={line.say} mood={mood} />

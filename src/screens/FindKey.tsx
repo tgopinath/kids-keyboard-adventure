@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
-import { Bot, ProgressBar, StarBurst, StarPill, TargetMark } from '../components/ui';
+import { Bot, ProgressBar, StarBurst, TargetMark } from '../components/ui';
 import type { Mood } from '../components/KeyBot';
 import { ADVANCED_TARGETS, DIGIT_IDS, KEYS, LETTER_IDS, LETTER_SAY, rowHint, shortName, spokenName } from '../lib/keys';
 import { weightedPick } from '../lib/adaptive';
@@ -40,7 +40,7 @@ export function FindKey({ level }: { level: number | null }) {
   const [good, setGood] = useState<string | null>(null);
   const [oops, setOops] = useState<string | null>(null);
   const [burst, setBurst] = useState(0);
-  const [stars, setStars] = useState(0);
+  const [, setStars] = useState(0);
   const askedAt = useRef(performance.now());
   const busy = useRef(false);
   const target = targets[q];
@@ -94,11 +94,11 @@ export function FindKey({ level }: { level: number | null }) {
     }
   }, round.phase === 'play' && !round.paused);
 
-  const showHint = !!target && (tries >= 2 || (round.hints && tries >= 1));
+  const showHint = !!target && tries >= 2;
   const tk = target ? KEYS[target] : null;
 
   return (
-    <Frame round={round} escapeIsAnswer={target === 'Escape'} wide hud={<StarPill n={stars} label="stars this round" />}>
+    <Frame round={round} escapeIsAnswer={target === 'Escape'} wide>
       <TargetMark id={target} />
       <div className="mx-auto grid w-full max-w-xl gap-4">
         <Bot text={line.text} say={line.say} mood={mood} />

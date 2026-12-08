@@ -1,9 +1,10 @@
 import { Flame, Star } from 'lucide-react';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Bot, ProgressBar, Stars, TopBar, tone } from '../components/ui';
-import { ACTIVITIES, PATH, type ActivityId } from '../lib/activities';
+import { ACTIVITIES, type ActivityId } from '../lib/activities';
+import { LESSONS } from '../lib/lessons';
 import { levelFromStars } from '../lib/rewards';
-import { useStore } from '../lib/store';
+import { mapDone, useStore } from '../lib/store';
 
 /** Key colour by how often the child gets it right (untried keys keep their normal colour). */
 export function useHeat() {
@@ -32,7 +33,7 @@ export function MyProgress() {
   const s = useStore((st) => st);
   const lv = levelFromStars(s.stars);
   const heat = useHeat();
-  const pct = Math.round((s.lessons.length / PATH.length) * 100);
+  const pct = Math.round((mapDone(s) / LESSONS.length) * 100);
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-12 sm:px-6">
       <TopBar title="My Progress" parent="/" />

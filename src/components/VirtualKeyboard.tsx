@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COMPACT, FULL_ROWS, KEYS, LETTER_ROWS, compactSectionOf, type Row } from '../lib/keys';
 import { emitKey, emitKeyUp, useKeyUps, useKeys } from '../lib/input';
 import { sfx, unlockAudio } from '../lib/audio';
+import { FINGER_TINT, fingerOf } from '../lib/fingers';
 
 export type KbLayout = 'auto' | 'full' | 'letters' | 'numbers';
 
@@ -19,6 +20,8 @@ interface Props {
   current?: string | null;
   /** colour per key (progress heatmap) */
   heat?: Record<string, string>;
+  /** colour each key by the finger that presses it (typing lessons) */
+  fingers?: boolean;
   /** when false the keys are a picture, not buttons (and presses are not shown) */
   interactive?: boolean;
   /** play the key click (screens that play their own sound turn this off) */
@@ -40,7 +43,7 @@ const rowUnits = (r: Row, widths?: Record<string, number>) =>
 
 export function VirtualKeyboard({
   layout = 'auto', glow = [], hint = null, good = null, oops = null, hidden = [], current = null, heat,
-  interactive = true, clickSound = true, defaultSection = 'abc', label = 'On-screen keyboard', className = '',
+  interactive = true, clickSound = true, fingers = false, defaultSection = 'abc', label = 'On-screen keyboard', className = '',
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -90,11 +93,21 @@ export function VirtualKeyboard({
   const keyH = Math.round(Math.max(compact || layout !== 'auto' ? 46 : 34, Math.min(66, u * 0.95)));
   const scrolls = units * u > width + 1;
 
+  // Shift and Caps Lock on the screen keyboard: tap Shift, then a key, for one capital or symbol.
+  const [shiftOn, setShiftOn] = useState(false);
+  const [capsOn, setCapsOn] = useState(false);
   const press = (id: string) => {
     if (!interactive) return;
     unlockAudio();
     if (clickSound) sfx.key(id);
-    emitKey(id, 'virtual');
+    if (id === 'ShiftLeft' || id === 'ShiftRight') {
+      setShiftOn((v) => !v);
+      emitKey(id, 'virtual');
+      return;
+    }
+    if (id === 'CapsLock') setCapsOn((v) => !v);
+    emitKey(id, 'virtual', { shift: shiftOn, caps: capsOn });
+    if (shiftOn) setShiftOn(false);
   };
 
   const renderKey = (id: string, w: number) => {
@@ -103,7 +116,7 @@ export function VirtualKeyboard({
     const isHidden = hidden.includes(id);
     const cls = [
       'kcap',
-      down[id] && interactive ? 'is-down' : '',
+      (down[id] || (shiftOn && (id === 'ShiftLeft' || id === 'ShiftRight')) || (capsOn && id === 'CapsLock')) && interactive ? 'is-down' : '',
       glow.includes(id) ? 'is-glow' : '',
       hint === id ? 'is-hint' : '',
       good === id ? 'is-good' : '',
@@ -126,12 +139,14 @@ export function VirtualKeyboard({
       height: keyH,
       margin: gap / 2,
       fontSize: fs,
+      ...(fingers && fingerOf(id) ? { background: FINGER_TINT[fingerOf(id)!] } : {}),
       ...(heat?.[id] ? { background: heat[id] } : {}),
     };
     const inner = (
       <>
         {k.shift && !isHidden && u >= 34 && <span className="sub" aria-hidden>{k.shift}</span>}
         <span aria-hidden>{isHidden ? '' : text}</span>
+        {(id === 'KeyF' || id === 'KeyJ') && !isHidden && <span className="bump" aria-hidden />}
       </>
     );
     if (!interactive) {

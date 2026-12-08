@@ -101,7 +101,7 @@ export function WordBoard({ round, words, scoring, onWordDone }: { round: Round;
     }
   }, round.phase === 'play' && !round.paused);
 
-  const showHint = slotTries >= 2 || (round.hints && slotTries >= 1);
+  const showHint = slotTries >= 2;
   const slot = Math.max(44, Math.min(76, 560 / Math.max(3, word.length)));
 
   return (

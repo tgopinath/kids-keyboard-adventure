@@ -126,7 +126,8 @@ export function FallingLetters({ level }: { level: number | null }) {
   }, [pops]);
 
   const lowest = [...drops.current].sort((a, b) => b.y - a.y)[0];
-  const showHint = round.hints || round.level <= 1;
+  // the next letter glows only after two letters have landed: a hint, not a give-away
+  const showHint = LIVES - lives >= 2;
 
   return (
     <Frame round={round} wide hud={<><Score n={score} /><Lives left={lives} of={LIVES} /></>}>

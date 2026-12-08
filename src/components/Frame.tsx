@@ -11,6 +11,9 @@ import { Bot, Confetti, Modal, Stars, Toggle, TopBar, ICONS, LockBadge } from '.
 import { KeyBot } from './KeyBot';
 import { ACTIVITY_PIC, HubArt } from './HubArt';
 import { SECTION_OF, secVars } from '../lib/sections';
+import { LESSON_BY_ID, gameToStars } from '../lib/lessons';
+
+const mapLessonParam = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('lesson');
 
 export type Phase = 'ready' | 'play' | 'done';
 
@@ -112,6 +115,11 @@ export function useRound(activity: ActivityId, initialLevel?: number | null): Ro
       setOutcome(o);
       setPhase('done');
       if (o.passed) sfx.celebrate();
+      // a game played as a checkpoint on the lesson map records map stars too
+      const lessonId = mapLessonParam();
+      if (lessonId && LESSON_BY_ID[lessonId]) {
+        actions.lessonResult(lessonId, { stars: gameToStars(o.rating), wpm: 0, acc: o.accuracy, ms: Math.round(performance.now() - t0.current - pausedMs.current), missed: [] });
+      }
       return o;
     },
     outcome,
@@ -264,12 +272,12 @@ export function Frame({ round, title, children, hud, introText, introExtra, read
   useKeys((p) => {
     if (p.id === 'Escape' && !escRef.current) round.pause();
   }, playing);
-  const exit = useCallback(() => go(meta.parent), [meta.parent]);
+  const exit = useCallback(() => go(mapLessonParam() ? '/path' : meta.parent), [meta.parent]);
   const [showLevels, setShowLevels] = useState(false);
 
   return (
     <div className={`mx-auto w-full px-4 pb-10 sm:px-6 ${wide ? 'max-w-[1400px]' : 'max-w-[1200px]'}`} style={secVars(SECTION_OF[round.activity])}>
-      <TopBar title={title ?? meta.name} parent={meta.parent} onPause={round.phase === 'play' ? round.pause : undefined}>
+      <TopBar title={title ?? meta.name} parent={mapLessonParam() ? '/path' : meta.parent} onPause={round.phase === 'play' ? round.pause : undefined}>
         {hud}
       </TopBar>
       {round.phase === 'ready' ? (

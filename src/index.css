@@ -71,6 +71,10 @@
   --sec-progress: #14b8a6; --sec-progress-soft: #d9f5f1; --sec-progress-ink: #0f766e;
   --sec-streak: #f97316; --sec-streak-soft: #ffe9d9; --sec-streak-ink: #b93a0a;
   --star-empty: #9a9aae;
+
+  /* finger guide: soft tints on keys, strong tones on the hands (pinky, ring, middle, two pointers, thumb) */
+  --f-pinky: #eadcff; --f-ring: #d7ecff; --f-middle: #d6f5e6; --f-index: #ffe6c7; --f-index2: #ffdfe9; --f-thumb: #ececf1;
+  --f-pinky-s: #8b5cf6; --f-ring-s: #2f8be6; --f-middle-s: #10a873; --f-index-s: #f08c1f; --f-index2-s: #e5487a; --f-thumb-s: #0d9488;
   --radius: 16px;
   --radius-lg: 20px;
   --focus: #3d5afe;
@@ -124,6 +128,9 @@
   --sec-streak: #fb923c; --sec-streak-soft: #351f10; --sec-streak-ink: #fdba74;
   --star-empty: #c9c9dc;
 
+  --f-pinky: #3a2a66; --f-ring: #1c3a5e; --f-middle: #16443a; --f-index: #4d3416; --f-index2: #4d1f33; --f-thumb: #2c2c38;
+  --f-pinky-s: #b197fc; --f-ring-s: #74b6f5; --f-middle-s: #4fd1a1; --f-index-s: #f6ad55; --f-index2-s: #f47aa3; --f-thumb-s: #2dd4bf;
+
     --border: #30303d;
     --border-strong: #444456;
     --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -176,6 +183,9 @@
   --sec-streak: #fb923c; --sec-streak-soft: #351f10; --sec-streak-ink: #fdba74;
   --star-empty: #c9c9dc;
 
+  --f-pinky: #3a2a66; --f-ring: #1c3a5e; --f-middle: #16443a; --f-index: #4d3416; --f-index2: #4d1f33; --f-thumb: #2c2c38;
+  --f-pinky-s: #b197fc; --f-ring-s: #74b6f5; --f-middle-s: #4fd1a1; --f-index-s: #f6ad55; --f-index2-s: #f47aa3; --f-thumb-s: #2dd4bf;
+
   --border: #30303d;
   --border-strong: #444456;
   --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -220,6 +230,9 @@
   --sec-progress: #0f766e; --sec-progress-soft: #ffffff; --sec-progress-ink: #134e4a;
   --sec-streak: #c2410c; --sec-streak-soft: #ffffff; --sec-streak-ink: #7c2d12;
   --star-empty: #000000;
+
+  --f-pinky: #ffffff; --f-ring: #ffffff; --f-middle: #ffffff; --f-index: #ffffff; --f-index2: #ffffff; --f-thumb: #ffffff;
+  --f-pinky-s: #5b21b6; --f-ring-s: #1d4ed8; --f-middle-s: #047857; --f-index-s: #b45309; --f-index2-s: #be185d; --f-thumb-s: #3f3f46;
   --border: #000000;
   --border-strong: #000000;
   --elev-1: none;
@@ -294,6 +307,7 @@ button { font: inherit; color: inherit; }
 }
 
 @layer components {
+:root[data-text='large'] main { zoom: 1.15; }
 /* section-tinted tiles */
 .sec-tile { background: color-mix(in oklab, var(--sec-soft) 88%, var(--surface)); border-color: color-mix(in oklab, var(--sec-base) 28%, var(--border)); }
 .sec-art { display: grid; place-items: center; flex: none; border-radius: 14px; background: var(--sec-soft); }
@@ -384,6 +398,7 @@ button { font: inherit; color: inherit; }
 .kcap.is-hidden.is-current::after { color: #1d1a38; }
 .kcap.is-dim { opacity: 0.45; }
 .kcap .sub { font-size: 0.62em; opacity: 0.85; margin-bottom: 2px; }
+.kcap .bump { position: absolute; bottom: 14%; left: 50%; width: 26%; height: 3px; border-radius: 2px; background: currentColor; opacity: 0.55; transform: translateX(-50%); }
 .kcap .word { font-size: 0.5em; font-family: var(--font-sans); font-weight: 700; letter-spacing: 0.02em; }
 @media (hover: hover) { .kcap:hover { filter: brightness(1.04); } }
 

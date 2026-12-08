@@ -43,6 +43,7 @@ export function LetterCatcher({ level }: { level: number | null }) {
   const targetRef = useRef(target);
   const [done, setDone] = useState(0);
   const [score, setScore] = useState(0);
+  const [targetMisses, setTargetMisses] = useState(0);
   const [flash, setFlash] = useState<{ id: number; text: string; good: boolean } | null>(null);
   const spawnIn = useRef(0);
   const nextId = useRef(1);
@@ -61,6 +62,7 @@ export function LetterCatcher({ level }: { level: number | null }) {
   const newTarget = () => {
     const t = LETTER_IDS[Math.floor(Math.random() * LETTER_IDS.length)];
     setTarget(t);
+    setTargetMisses(0);
     targetRef.current = t;
     askedAt.current = performance.now();
     speak(`Catch ${LETTER_SAY[L(t)]}!`);
@@ -142,6 +144,7 @@ export function LetterCatcher({ level }: { level: number | null }) {
       }
     } else if (p.id.startsWith('Key')) {
       stats.current.wrong++;
+      setTargetMisses((m) => m + 1);
       actions.keyResult(t, false);
       sfx.wrong();
       setFlash({ id: Date.now(), text: `That is ${L(p.id)}. Catch ${L(t)}!`, good: false });
@@ -195,7 +198,7 @@ export function LetterCatcher({ level }: { level: number | null }) {
           <div className="absolute inset-y-0 right-0 w-3" style={{ background: 'repeating-linear-gradient(0deg, #1d1a38 0 12px, #fff 12px 24px)', opacity: 0.6 }} aria-hidden />
           {runners.current.map((r) => (
             <div key={r.id} className="absolute left-0" style={{ top: 20 + r.lane * laneH + laneH / 2 - 30, transform: `translateX(${r.x}px)` }}>
-              <span className="kcap" data-kind="letter" style={{ width: 60, height: 60, fontSize: 32, cursor: 'default', background: r.key === target && round.hints ? 'var(--sun)' : r.color }}>{L(r.key)}</span>
+              <span className="kcap" data-kind="letter" style={{ width: 60, height: 60, fontSize: 32, cursor: 'default', background: r.key === target && targetMisses >= 2 ? 'var(--sun)' : r.color }}>{L(r.key)}</span>
             </div>
           ))}
           <AnimatePresence>
@@ -209,7 +212,7 @@ export function LetterCatcher({ level }: { level: number | null }) {
       </div>
       <BotDock />
       <section className="panel p-3 sm:p-5">
-        <VirtualKeyboard layout="letters" glow={round.hints ? [target] : []} />
+        <VirtualKeyboard layout="letters" hint={targetMisses >= 2 ? target : null} />
       </section>
     </Frame>
   );

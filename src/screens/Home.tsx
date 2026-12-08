@@ -2,14 +2,14 @@ import { Award, Check, CheckCircle2, Flame, Gift, Play, Settings, ShieldCheck, S
 import { useState } from 'react';
 import { Art } from '../components/Art';
 import { Bot, Chest, CoinPill, Confetti, Modal, ProgressBar, StarPill } from '../components/ui';
-import { ACTIVITIES, PATH, routeFor } from '../lib/activities';
 import { DAILY_REWARD, dailyFor, levelFromStars } from '../lib/rewards';
-import { actions, nextLesson, useStore } from '../lib/store';
+import { actions, mapDone, nextMapLesson, useStore } from '../lib/store';
+import { LESSONS, UNITS, lessonPic, lessonRoute } from '../lib/lessons';
 import { go } from '../lib/router';
 import { sfx, speak } from '../lib/audio';
 import { useMedia } from '../lib/useMedia';
-import { SECTION_OF, sectionOfMetric, secVars } from '../lib/sections';
-import { ACTIVITY_PIC, HubArt } from '../components/HubArt';
+import { sectionOfMetric, secVars } from '../lib/sections';
+import { HubArt } from '../components/HubArt';
 import { PicTile } from './Hubs';
 
 export const AVATARS = ['cat', 'dog', 'fish', 'elephant', 'zebra', 'rocket', 'star', 'sun'];
@@ -107,8 +107,9 @@ function Daily() {
 export function Home() {
   const s = useStore((st) => st);
   const lv = levelFromStars(s.stars);
-  const next = nextLesson(s);
-  const pct = Math.round((s.lessons.length / PATH.length) * 100);
+  const next = nextMapLesson(s);
+  const doneCount = mapDone(s);
+  const pct = Math.round((doneCount / LESSONS.length) * 100);
   const [profile, setProfile] = useState(false);
   const small = useMedia('(max-width: 640px)');
   const hello = s.profile.name ? `Hi ${s.profile.name}! I'm KeyBot.` : "Hi! I'm KeyBot, your keyboard buddy.";
@@ -140,22 +141,22 @@ export function Home() {
       <p className="mt-1 muted">Learn the keyboard with KeyBot, one small step at a time.</p>
 
       <Bot text={line} mood="wave" />
-      <section className="panel sec-tile mt-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" style={secVars(next ? SECTION_OF[next.activity] : 'words')} aria-label="Next lesson">
-        <HubArt name={next ? ACTIVITY_PIC[next.activity] : 'path'} size={small ? 72 : 88} />
+      <section className="panel sec-tile mt-5 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5" style={secVars('learn')} aria-label="Next lesson">
+        <HubArt name={next ? lessonPic(next) : 'path'} size={small ? 72 : 88} />
         <div className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-3">
-            <span className="eyebrow" style={{ color: 'var(--sec-ink)' }}>{next ? `Next lesson · ${PATH.indexOf(next) + 1} of ${PATH.length}` : 'All lessons done'}</span>
+            <span className="eyebrow" style={{ color: 'var(--sec-ink)' }}>{next ? `Next lesson · ${next.n} of ${LESSONS.length} · ${UNITS[next.unit].short}` : 'All lessons done'}</span>
             <span className="text-[14px] font-bold tnum muted">{pct}% done</span>
           </span>
-          <span className="mt-1 block text-[20px] font-bold leading-snug">{next ? next.title : 'You finished the path'}</span>
-          <span className="block text-[14px] muted">{next ? ACTIVITIES[next.activity].name : 'Replay any lesson from the path.'}</span>
-          <div className="mt-3"><ProgressBar pct={pct} label="Lessons completed" /></div>
+          <span className="mt-1 block text-[20px] font-bold leading-snug">{next ? next.title : 'You finished the lesson map'}</span>
+          <span className="block text-[14px] muted">{next ? (next.type === 'game' ? 'Game checkpoint' : 'Typing lesson') : 'Replay any lesson for more stars.'}</span>
+          <div className="mt-3"><ProgressBar pct={pct} label="Lessons with a star" /></div>
         </div>
         <span className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-stretch">
-          <button type="button" className="btn btn-primary" onClick={() => go(next ? routeFor(next.activity, next.level) : '/path')} aria-label={next ? `Start learning: lesson ${PATH.indexOf(next) + 1}, ${next.title}` : 'See all lessons'}>
+          <button type="button" className="btn btn-primary" onClick={() => go(next ? lessonRoute(next) : '/path')} aria-label={next ? `Start learning: lesson ${next.n}, ${next.title}` : 'Open the lesson map'}>
             <Play size={18} fill="currentColor" aria-hidden /> Start learning
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('/path')}>All lessons</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => go('/path')}>Lesson map</button>
         </span>
       </section>
 
@@ -163,7 +164,7 @@ export function Home() {
         {([
           ['Level', String(lv.level), 'practice', Award],
           ['Stars', String(s.stars), 'rewards', Star],
-          ['Lessons done', `${s.lessons.length} / ${PATH.length}`, 'words', CheckCircle2],
+          ['Lessons done', `${doneCount} / ${LESSONS.length}`, 'words', CheckCircle2],
           ['Day streak', String(s.streak.count), 'streak', Flame],
         ] as const).map(([k, v, sec, I]) => (
           <div key={k} className="panel sec-tile flex items-center gap-3 px-4 py-3" style={secVars(sec)}>

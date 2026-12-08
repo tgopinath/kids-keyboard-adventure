@@ -4,7 +4,7 @@ import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Art } from '../components/Art';
-import { Bot, ProgressBar, StarBurst, StarPill, TargetMark } from '../components/ui';
+import { Bot, ProgressBar, StarBurst, TargetMark } from '../components/ui';
 import type { Mood } from '../components/KeyBot';
 import { ENCOURAGE, NUMBER_WORDS, PRAISE, pickOne } from '../lib/content';
 import { shuffle } from '../lib/adaptive';
@@ -112,7 +112,7 @@ export function Numbers({ level }: { level: number | null }) {
   const [mood, setMood] = useState<Mood>('thinking');
   const [line, setLine] = useState({ text: '', say: '' });
   const [burst, setBurst] = useState(0);
-  const [stars, setStars] = useState(0);
+  const [, setStars] = useState(0);
   const busy = useRef(false);
   const askedAt = useRef(0);
   const q = qs[i];
@@ -177,7 +177,7 @@ export function Numbers({ level }: { level: number | null }) {
   }, round.phase === 'play' && !round.paused);
 
   return (
-    <Frame round={round} wide hud={<StarPill n={stars} label="stars this round" />}>
+    <Frame round={round} wide>
       <TargetMark id={expected ? `Digit${expected}` : null} />
       <div className="mx-auto grid w-full max-w-2xl gap-4">
         <div className="flex flex-col gap-4">
@@ -203,7 +203,7 @@ export function Numbers({ level }: { level: number | null }) {
       </div>
       <BotDock />
       <section className="panel p-3 sm:p-5">
-        <VirtualKeyboard layout="auto" hint={q && (tries >= 2 || (round.hints && tries >= 1)) ? `Digit${expected}` : null} defaultSection="num" />
+        <VirtualKeyboard layout="auto" hint={q && tries >= 2 ? `Digit${expected}` : null} defaultSection="num" />
       </section>
     </Frame>
   );

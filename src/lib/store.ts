@@ -1,6 +1,7 @@
 // Progress lives only in this browser (localStorage). No accounts, no network, no tracking.
 import { useSyncExternalStore } from 'react';
 import { ACTIVITIES, GAME_IDS, PATH, type ActivityId } from './activities';
+import { LESSONS, isUnlocked, visibleLessons, type MapLesson } from './lessons';
 import { accuracyOf, decide, nextLevel, PASS_ACCURACY, starsFor, type Decision } from './adaptive';
 import { DAILY_REWARD, FREE_ITEMS, SHOP, dailyFor, type Slot } from './rewards';
 import type { AudioPrefs } from './audio';
@@ -9,7 +10,8 @@ export interface KeyStat { c: number; w: number; ms: number }
 export interface ActivityState { level: number; unlocked: number; best: Record<number, number>; rating: Record<number, number>; plays: number; hints: boolean; lastAcc?: number }
 export interface DayStat { ms: number; correct: number; wrong: number; stars: number; rounds: number }
 export interface Session { at: number; activity: ActivityId; level: number; acc: number; correct: number; wrong: number; score: number; stars: number; durMs: number; wpm?: number }
-export interface Settings extends AudioPrefs { theme: 'auto' | 'light' | 'dark'; contrast: boolean; reducedMotion: boolean; captions: boolean }
+export interface Settings extends AudioPrefs { theme: 'auto' | 'light' | 'dark'; contrast: boolean; reducedMotion: boolean; captions: boolean; fingerGuide: boolean; readWords: boolean; largeText: boolean; oneHand: 'off' | 'left' | 'right' }
+export interface LessonBest { stars: number; wpm: number; acc: number; ms: number; missed: string[]; at: number; plays: number }
 
 export interface State {
   v: 1;
@@ -34,6 +36,9 @@ export interface State {
   chests: number;
   gamesPlayed: string[];
   bestWpm: number;
+  /** lesson map: best result per lesson id */
+  path: Record<string, LessonBest>;
+  pathMigrated: boolean;
   settings: Settings;
   createdAt: number;
 }
@@ -49,7 +54,7 @@ const freshActivities = () =>
 
 export const DEFAULT_SETTINGS: Settings = {
   music: true, musicVol: 0.3, sfx: true, sfxVol: 0.7, voice: true, voiceVol: 1,
-  theme: 'auto', contrast: false, reducedMotion: false, captions: true,
+  theme: 'auto', contrast: false, reducedMotion: false, captions: true, fingerGuide: true, readWords: true, largeText: false, oneHand: 'off',
 };
 
 function fresh(): State {
@@ -76,6 +81,8 @@ function fresh(): State {
     chests: 0,
     gamesPlayed: [],
     bestWpm: 0,
+    path: {},
+    pathMigrated: true,
     settings: { ...DEFAULT_SETTINGS },
     createdAt: Date.now(),
   };
@@ -93,13 +100,15 @@ function load(): State {
       activities: { ...base.activities, ...s.activities },
       equipped: { ...base.equipped, ...s.equipped },
       settings: { ...base.settings, ...s.settings },
+      path: s.path ?? {},
+      pathMigrated: s.pathMigrated ?? false,
     };
   } catch {
     return fresh();
   }
 }
 
-let state: State = typeof window === 'undefined' ? fresh() : load();
+let state: State = migratePath(typeof window === 'undefined' ? fresh() : load());
 const subs = new Set<() => void>();
 let saveTimer: number | null = null;
 
@@ -123,6 +132,20 @@ if (typeof window !== 'undefined') {
       /* ignore */
     }
   });
+}
+
+/**
+ * Progress from the old 20-lesson path moves to the lesson map: each old lesson done opens two map lessons
+ * (in order) with 3 stars, so a child keeps their place. Runs once per save.
+ */
+function migratePath(s: State): State {
+  if (s.pathMigrated) return s;
+  const k = s.lessons.length;
+  const path = { ...s.path };
+  LESSONS.slice(0, k * 2).forEach((l) => {
+    if (!path[l.id]) path[l.id] = { stars: 3, wpm: 0, acc: 0, ms: 0, missed: [], at: Date.now(), plays: 0 };
+  });
+  return { ...s, path, pathMigrated: true };
 }
 
 export const getState = () => state;
@@ -356,6 +379,28 @@ export const actions = {
     set(() => ({ ...fresh(), settings: keep }));
   },
   /** Refresh daily challenges if the date changed while the app was open. */
+  /** A finished lesson on the lesson map. Keeps the best stars; returns whether this beat the old best. */
+  lessonResult(id: string, r: { stars: number; wpm: number; acc: number; ms: number; missed: string[] }): { improved: boolean; best: LessonBest } {
+    let out!: { improved: boolean; best: LessonBest };
+    set((s0) => {
+      let s = touchDay(s0);
+      const old = s.path[id];
+      const improved = !old || r.stars > old.stars;
+      const best: LessonBest = old && !improved
+        ? { ...old, plays: old.plays + 1, wpm: Math.max(old.wpm, r.wpm), acc: Math.max(old.acc, r.acc) }
+        : { ...r, at: Date.now(), plays: (old?.plays ?? 0) + 1 };
+      s = { ...s, path: { ...s.path, [id]: best } };
+      // new stars count towards the child's total, only the part above the old best
+      const gained = Math.max(0, r.stars - (old?.stars ?? 0));
+      if (gained) s = withDay({ ...s, stars: s.stars + gained }, (d) => ({ ...d, stars: d.stars + gained }));
+      s = bumpMetric(s, 'play:path', 1);
+      if (gained) s = bumpMetric(s, 'stars', gained);
+      if (r.wpm > s.bestWpm) s = { ...s, bestWpm: r.wpm };
+      out = { improved, best };
+      return s;
+    });
+    return out;
+  },
   refreshDay() {
     set((s) => rollDaily(s));
   },
@@ -391,3 +436,12 @@ export function totals(s: State) {
   return { ms: days.reduce((a, d) => a + d.ms, 0), correct, wrong, acc: accuracyOf(correct, wrong) };
 }
 export const nextLesson = (s: State) => PATH.find((l) => !s.lessons.includes(l.id)) ?? null;
+
+/** Lesson map selectors. */
+export const lessonStarsOf = (s: State) => Object.fromEntries(Object.entries(s.path).map(([k, v]) => [k, v.stars]));
+export function nextMapLesson(s: State): MapLesson | null {
+  const list = visibleLessons(s.settings.oneHand);
+  const stars = lessonStarsOf(s);
+  return list.find((l, i) => isUnlocked(list, i, stars) && !(stars[l.id] >= 1)) ?? null;
+}
+export const mapDone = (s: State) => LESSONS.filter((l) => (s.path[l.id]?.stars ?? 0) >= 1).length;

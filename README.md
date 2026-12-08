@@ -11,6 +11,16 @@ A playful keyboard-learning game for children aged 3–10, guided by **KeyBot**,
 - **Private:** no accounts, no network calls for data, no analytics. Progress lives in localStorage.
 - **Accessible:** physical and on-screen keyboards, Esc to pause, focus rings, screen-reader labels and live regions, high contrast, dark mode, less movement, separate music / effects / voice controls.
 
+## Lesson map (Start learning)
+
+`src/lib/lessons.ts` generates 95 short lessons in 8 units (home row F J, D K, S L, A ;, G H; top row; bottom row;
+numbers; Shift and capitals; punctuation; words; sentences). Lesson types: new-key intro, drill lines, word lines,
+short stories with a picture per sentence, and game checkpoints that reuse the existing games. Each lesson scores
+0–5 stars from accuracy and speed against a gentle per-unit words-a-minute goal, and opens when the one before it
+has a star. The finger guide colours keys by finger and shows two hands with the next finger; words can be read
+aloud as they're finished; the last try of each lesson can be replayed (also from the parent dashboard). Settings
+add bigger text and a one-hand mode that filters the map. Progress from the old 20-lesson path carries over.
+
 ## Run
 
 ```sh

@@ -203,7 +203,7 @@ export function idForChar(ch: string): string | null {
   if (/^[A-Z]$/.test(c)) return `Key${c}`;
   if (/^\d$/.test(c)) return `Digit${c}`;
   if (c === ' ') return 'Space';
-  const sym = Object.values(KEYS).find((k) => k.kind === 'symbol' && (k.label === c || k.shift === c));
+  const sym = Object.values(KEYS).find((k) => (k.kind === 'symbol' || k.kind === 'number') && (k.label === c || k.shift === c));
   return sym ? sym.id : null;
 }
 
@@ -234,4 +234,13 @@ export function shortName(id: string): string {
   if (id === 'Space') return 'Spacebar';
   if (k.kind === 'symbol') return k.name.replace(/^the /, '');
   return k.name.replace(/^the /, '');
+}
+
+/** The character a key press types, with Shift and Caps Lock (letters lower case unless shifted). */
+export function typedChar(id: string, shift = false, caps = false): string | null {
+  const k = KEYS[id];
+  if (!k || !k.char) return null;
+  if (k.kind === 'letter') return shift !== caps ? k.label : k.label.toLowerCase();
+  if (shift && k.shift) return k.shift;
+  return k.char;
 }

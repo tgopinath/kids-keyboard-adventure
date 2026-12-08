@@ -45,7 +45,25 @@ export async function launch(root) {
 
 /** In-page helpers: press a key by id, and play a round by following the screen's [data-target] mark. */
 export const HELPERS = `
-window.__pid = (id) => { const key = id.startsWith('Key') ? id.slice(3).toLowerCase() : id.startsWith('Digit') ? id.slice(5) : id==='Space' ? ' ' : id==='Period' ? '.' : id; window.dispatchEvent(new KeyboardEvent('keydown',{key, code:id, bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{key, code:id, bubbles:true})); };
+window.__pid = (id, shift = false) => { const SH = { Digit1: '!', Slash: '?', Quote: '"', Semicolon: ':' }; let key = id.startsWith('Key') ? id.slice(3).toLowerCase() : id.startsWith('Digit') ? id.slice(5) : id==='Space' ? ' ' : id==='Period' ? '.' : id==='Comma' ? ',' : id==='Slash' ? '/' : id==='Semicolon' ? ';' : id==='Quote' ? "'" : id; if (shift) key = key.length === 1 && /[a-z]/.test(key) ? key.toUpperCase() : (SH[id] || key); window.dispatchEvent(new KeyboardEvent('keydown',{key, code:id, shiftKey: shift, bubbles:true})); window.dispatchEvent(new KeyboardEvent('keyup',{key, code:id, shiftKey: shift, bubbles:true})); };
+// play one typing lesson to its result by following the next-key mark; wrongEvery adds deliberate mistakes
+window.__lesson = async (id, {wrongEvery = 0, wait = 90, max = 600} = {}) => {
+  const sleep = ms => new Promise(r=>setTimeout(r,ms));
+  location.hash = '#/'; await sleep(500); location.hash = '#/lesson?id=' + id; await sleep(1200);
+  const start = [...document.querySelectorAll('main button')].find(b=>b.textContent.trim()==='Start');
+  if (!start) return 'no start button: ' + (document.querySelector('main')?.innerText || '').slice(0,120);
+  start.click(); await sleep(600);
+  let n = 0;
+  while (n++ < max && !document.querySelector('[data-result]')) {
+    const m = document.querySelector('[data-target]');
+    const t = m?.dataset.target; if (!t) { await sleep(150); continue; }
+    if (wrongEvery && n % wrongEvery === 0) { __pid(t === 'KeyQ' ? 'KeyZ' : 'KeyQ'); await sleep(wait); }
+    __pid(t, m.dataset.shift === '1'); await sleep(wait);
+  }
+  await sleep(500);
+  const r = document.querySelector('[data-result]');
+  return r ? r.innerText.replace(/\\n+/g, ' | ').slice(0, 260) : 'NO RESULT';
+};
 window.__auto = async (route, {wrongEvery=0, max=400, wait=600, click=false} = {}) => {
   const sleep = ms => new Promise(r=>setTimeout(r,ms));
   const dlg = () => document.querySelector('[role=dialog][aria-label="Round finished"]');

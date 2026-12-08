@@ -135,7 +135,7 @@ export function TreasureHunt({ level }: { level: number | null }) {
       <TargetMark id={target} />
       <BotDock />
       <section className="panel p-3 sm:p-5">
-        <VirtualKeyboard layout={round.level >= 4 ? 'auto' : 'letters'} hint={target && (tries >= 2 || (round.hints && tries >= 1)) ? target : null} />
+        <VirtualKeyboard layout={round.level >= 4 ? 'auto' : 'letters'} hint={target && tries >= 2 ? target : null} />
       </section>
     </Frame>
   );

@@ -5,7 +5,7 @@ import { BotDock } from '../components/KeyBotToast';
 import { Frame, useRound } from '../components/Frame';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Art } from '../components/Art';
-import { Bot, Modal, ProgressBar, StarBurst, StarPill, TargetMark } from '../components/ui';
+import { Bot, Modal, ProgressBar, StarBurst, TargetMark } from '../components/ui';
 import type { Mood } from '../components/KeyBot';
 import { ALPHABET, ENCOURAGE, PRAISE, pickOne } from '../lib/content';
 import { KEYS, LETTER_SAY, rowHint } from '../lib/keys';
@@ -93,7 +93,7 @@ export function Alphabet({ level }: { level: number | null }) {
   const [mood, setMood] = useState<Mood>('thinking');
   const [line, setLine] = useState({ text: '', say: '' });
   const [burst, setBurst] = useState(0);
-  const [stars, setStars] = useState(0);
+  const [, setStars] = useState(0);
   const [good, setGood] = useState<string | null>(null);
   const busy = useRef(false);
   const askedAt = useRef(0);
@@ -148,7 +148,7 @@ export function Alphabet({ level }: { level: number | null }) {
   }, round.phase === 'play' && !round.paused);
 
   return (
-    <Frame round={round} wide hud={<StarPill n={stars} label="stars this round" />} readyBelow={<Gallery />}>
+    <Frame round={round} wide readyBelow={<Gallery />}>
       <TargetMark id={a ? `Key${a.letter}` : null} />
       <div className="mx-auto grid w-full max-w-xl gap-4">
         <div className="flex flex-col gap-4">
@@ -172,7 +172,7 @@ export function Alphabet({ level }: { level: number | null }) {
       </div>
       <BotDock />
       <section className="panel p-3 sm:p-5">
-        <VirtualKeyboard layout="auto" hint={a && (tries >= 2 || (round.hints && tries >= 1)) ? `Key${a.letter}` : null} good={good} />
+        <VirtualKeyboard layout="auto" hint={a && tries >= 2 ? `Key${a.letter}` : null} good={good} />
       </section>
     </Frame>
   );

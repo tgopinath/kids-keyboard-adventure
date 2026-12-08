@@ -3,11 +3,14 @@ import { useMemo, useState } from 'react';
 import { BarChart } from '../components/BarChart';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Modal, TopBar } from '../components/ui';
-import { ACTIVITIES, GAME_IDS, PATH, type ActivityId } from '../lib/activities';
+import { ACTIVITIES, GAME_IDS, type ActivityId } from '../lib/activities';
+import { LESSONS, LESSON_BY_ID } from '../lib/lessons';
+import { allAttempts, clearAttempts, type Attempt } from '../lib/attempts';
+import { Playback } from '../components/Playback';
 import { KEYS, shortName } from '../lib/keys';
 import { accuracyOf } from '../lib/adaptive';
 import { levelFromStars } from '../lib/rewards';
-import { actions, getState, today, totals, useStore } from '../lib/store';
+import { actions, getState, mapDone, today, totals, useStore } from '../lib/store';
 import { HeatLegend, useHeat } from './MyProgress';
 import { SettingsPanel } from './Settings';
 
@@ -48,6 +51,8 @@ function Dashboard() {
   const lv = levelFromStars(s.stars);
   const heat = useHeat();
   const [confirm, setConfirm] = useState(false);
+  const [replay, setReplay] = useState<Attempt | null>(null);
+  const attempts = useMemo(() => allAttempts(), [s.path]);
 
   const days = useMemo(() => {
     const out: { label: string; key: string }[] = [];
@@ -91,7 +96,7 @@ function Dashboard() {
 
   const tiles: [string, string, string][] = [
     ['Learning time', fmtTime(t.ms), 'sky'],
-    ['Lessons completed', `${s.lessons.length} of ${PATH.length}`, 'mint'],
+    ['Lessons completed', `${mapDone(s)} of ${LESSONS.length}`, 'mint'],
     ['Current level', `Level ${lv.level}`, 'grape'],
     ['Accuracy', t.correct + t.wrong ? `${t.acc}%` : 'No answers yet', 'sun'],
     ['Typing speed', s.bestWpm ? `${avgWpm} wpm avg · best ${s.bestWpm}` : 'Not measured yet', 'pink'],
@@ -163,6 +168,28 @@ function Dashboard() {
         </div>
       </section>
 
+      <section className="panel p-4 sm:p-5" aria-labelledby="lesson-history">
+        <h2 id="lesson-history" className="text-[18px]">Lesson history</h2>
+        <p className="mt-1 text-[14px] muted">The last try of each typing lesson. Replay it to watch how your child typed, mistakes and fixes included.</p>
+        {attempts.length ? (
+          <ol className="mt-3 grid gap-2">
+            {attempts.slice(0, 30).map((a) => {
+              const l = LESSON_BY_ID[a.lessonId];
+              return (
+                <li key={a.lessonId} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-2 text-[15px]" style={{ borderColor: 'var(--border)' }}>
+                  <span className="w-40 shrink-0 tnum muted">{new Date(a.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                  <span className="min-w-[160px] flex-1 font-bold">{l ? `Lesson ${l.n} · ${l.title}` : a.lessonId}</span>
+                  <span className="tnum">{a.stars} of 5 stars</span>
+                  <span className="tnum">{a.wpm} wpm</span>
+                  <span className="tnum">{a.acc}% right</span>
+                  <button type="button" className="btn btn-sm" onClick={() => setReplay(a)} aria-label={`Replay lesson ${l?.n ?? ''}`}>Replay</button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : <p className="mt-2 muted">No typing lessons yet.</p>}
+      </section>
+
       <section className="panel p-4 sm:p-5">
         <h2 className="text-[18px]">Learning history</h2>
         {s.sessions.length ? (
@@ -195,12 +222,13 @@ function Dashboard() {
         </div>
       </section>
 
+      <Playback attempt={replay} onClose={() => setReplay(null)} />
       <Modal open={confirm} onClose={() => setConfirm(false)} label="Reset all progress?">
         <h2 className="text-[22px]">Reset all progress?</h2>
         <p className="mt-2">This removes stars, coins, badges, levels and history from this device. Settings stay. It cannot be undone.</p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button type="button" className="btn" data-autofocus onClick={() => setConfirm(false)}>Keep it</button>
-          <button type="button" className="btn btn-coral" onClick={() => { actions.resetAll(); setConfirm(false); }}>Reset</button>
+          <button type="button" className="btn btn-coral" onClick={() => { actions.resetAll(); clearAttempts(); setConfirm(false); }}>Reset</button>
         </div>
       </Modal>
     </div>

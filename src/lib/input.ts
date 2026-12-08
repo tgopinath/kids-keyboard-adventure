@@ -3,14 +3,14 @@ import { useEffect, useRef } from 'react';
 import { idFromEvent } from './keys';
 
 export type KeySource = 'physical' | 'virtual';
-export interface KeyPress { id: string; source: KeySource; at: number }
+export interface KeyPress { id: string; source: KeySource; at: number; shift?: boolean; caps?: boolean }
 type Listener = (p: KeyPress) => void;
 
 const listeners = new Set<Listener>();
 const upListeners = new Set<(id: string) => void>();
 
-export function emitKey(id: string, source: KeySource) {
-  const p = { id, source, at: performance.now() };
+export function emitKey(id: string, source: KeySource, mods: { shift?: boolean; caps?: boolean } = {}) {
+  const p: KeyPress = { id, source, at: performance.now(), ...mods };
   [...listeners].forEach((l) => l(p));
 }
 export function emitKeyUp(id: string) {
@@ -71,7 +71,7 @@ export function installPhysicalKeyboard() {
     if (!id) return;
     if (BLOCK.has(id) || id === 'Space') e.preventDefault();
     if (e.repeat) return;
-    emitKey(id, 'physical');
+    emitKey(id, 'physical', { shift: e.shiftKey, caps: e.getModifierState?.('CapsLock') ?? false });
   };
   const up = (e: KeyboardEvent) => {
     const id = idFromEvent(e);

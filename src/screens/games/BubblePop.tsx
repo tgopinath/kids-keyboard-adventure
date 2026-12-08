@@ -161,7 +161,7 @@ export function BubblePop({ level }: { level: number | null }) {
       </div>
       <BotDock />
       <section className="panel p-3 sm:p-5">
-        <VirtualKeyboard layout={round.level === 5 ? 'auto' : 'letters'} hint={target && (tries >= 2 || (round.hints && tries >= 1)) ? target.key : null} defaultSection="abc" />
+        <VirtualKeyboard layout={round.level === 5 ? 'auto' : 'letters'} hint={target && tries >= 2 ? target.key : null} defaultSection="abc" />
       </section>
     </Frame>
   );

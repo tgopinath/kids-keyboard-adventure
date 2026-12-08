@@ -30,7 +30,8 @@ const WordBuilderGame = screen(() => import('./screens/games/WordBuilder'), 'Wor
 const TreasureHunt = screen(() => import('./screens/games/TreasureHunt'), 'TreasureHunt');
 const WordAdventure = screen(() => import('./screens/WordAdventure'), 'WordAdventure');
 const Practice = screen(() => import('./screens/Practice'), 'Practice');
-const LearningPath = screen(() => import('./screens/LearningPath'), 'LearningPath');
+const LessonMap = screen(() => import('./screens/LessonMap'), 'LessonMap');
+const TypingLesson = screen(() => import('./screens/TypingLesson'), 'TypingLesson');
 const Rewards = screen(() => import('./screens/Rewards'), 'Rewards');
 const MyProgress = screen(() => import('./screens/MyProgress'), 'MyProgress');
 const Parents = screen(() => import('./screens/Parents'), 'Parents');
@@ -53,6 +54,8 @@ function useAppEffects() {
     if (settings.theme === 'auto') delete root.dataset.theme;
     if (settings.contrast) root.dataset.contrast = 'high';
     else delete root.dataset.contrast;
+    if (settings.largeText) root.dataset.text = 'large';
+    else delete root.dataset.text;
     if (settings.reducedMotion) root.dataset.motion = 'reduce';
     else delete root.dataset.motion;
   }, [settings]);
@@ -158,7 +161,8 @@ export default function App() {
     case '/games/treasure': screen = <TreasureHunt level={level} />; break;
     case '/words': screen = <WordAdventure level={level} />; break;
     case '/practice': screen = <Practice level={level} />; break;
-    case '/path': screen = <LearningPath />; break;
+    case '/path': screen = <LessonMap />; break;
+    case '/lesson': screen = <TypingLesson id={route.params.get('id')} />; break;
     case '/rewards': screen = <Rewards />; break;
     case '/progress': screen = <MyProgress />; break;
     case '/parents': screen = <Parents />; break;
