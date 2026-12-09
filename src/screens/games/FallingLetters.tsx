@@ -8,7 +8,7 @@ import { HOME_ROW, LETTER_IDS, TOP_ROW } from '../../lib/keys';
 import { useKeys } from '../../lib/input';
 import { useLoop } from '../../lib/loop';
 import { sfx } from '../../lib/audio';
-import { BRIGHTS, Lives, ParaLetter, Score, Stage, useStageHeight } from './shared';
+import { BRIGHTS, Lives, ParaLetter, Score, Stage, useStageHeight, useWorld } from './shared';
 
 const LEVELS = [
   { pool: HOME_ROW, speed: 60, every: 1.9, goal: 12 },
@@ -26,6 +26,7 @@ export function FallingLetters({ level }: { level: number | null }) {
   const round = useRound('falling', level);
   const cfg = LEVELS[round.level - 1] ?? LEVELS[0];
   const H = useStageHeight(420);
+  const world = useWorld();
   const drops = useRef<Drop[]>([]);
   const [, setFrame] = useState(0);
   const [pops, setPops] = useState<Pop[]>([]);
@@ -153,7 +154,14 @@ export function FallingLetters({ level }: { level: number | null }) {
               </motion.span>
             ))}
           </AnimatePresence>
-          <div className="absolute inset-x-0 bottom-0 h-10" style={{ background: 'repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 20px, transparent 20px 40px)' }} aria-hidden />
+          {world === 'meadow' || world === 'jungle' ? (
+          <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-10 w-full" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden>
+            <path d={`M0 40 V16 ${Array.from({ length: 20 }, (_, i) => `Q${i * 20 + 5} ${i % 2 ? 2 : 6} ${i * 20 + 10} 16 T${i * 20 + 20} 16`).join(' ')} V40 Z`} fill="#7fc15e" />
+            <rect y="28" width="400" height="12" fill="#6bb04d" />
+          </svg>
+          ) : (
+            <div className="absolute inset-x-0 bottom-0 h-10" style={{ background: 'repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 20px, transparent 20px 40px)' }} aria-hidden />
+          )}
         </Stage>
       </div>
       <p className="sr-only" aria-live="polite">{lowest ? `Falling: ${lowest.key.replace('Key', '')}` : ''}</p>

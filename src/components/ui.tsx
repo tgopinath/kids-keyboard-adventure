@@ -32,7 +32,7 @@ export function CoinPill({ n }: { n: number }) {
 export function ProgressBar({ pct, color = 'primary', label }: { pct: number; color?: string; label: string }) {
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="h-2 w-full overflow-hidden rounded-full" style={{ background: 'var(--surface-2)', boxShadow: 'inset 0 0 0 1px var(--border)' }}>
-      <motion.div className="h-full rounded-full" style={{ background: color === 'primary' ? 'var(--sec, var(--primary))' : tone(color) }} initial={{ width: 0 }} animate={{ width: `${Math.max(0, Math.min(100, pct))}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
+      <motion.div className="bar-fill h-full rounded-full" style={{ background: color === 'primary' ? 'var(--sec, var(--primary))' : tone(color) }} initial={{ width: 0 }} animate={{ width: `${Math.max(0, Math.min(100, pct))}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
     </div>
   );
 }
