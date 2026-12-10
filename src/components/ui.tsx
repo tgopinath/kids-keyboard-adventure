@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  ArrowLeft, Blocks, BookOpen, Compass, Coins, Flame, Gamepad2, Gem, Hash, Lock, MousePointerClick, Pause, Sparkles,
+  ArrowLeft, Blocks, BookOpen, Compass, Coins, Flame, Gamepad2, Gem, Hand, Hash, Languages, Lock, MousePointerClick, Pause, Sparkles,
   Star, Target, Trophy, Volume2, Zap, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -9,7 +9,7 @@ import { speak } from '../lib/audio';
 import { useStore } from '../lib/store';
 import { back } from '../lib/router';
 
-export const ICONS: Record<string, LucideIcon> = { MousePointerClick, Compass, BookOpen, Hash, Blocks, Sparkles, Trophy, Target, Gem, Gamepad2, Flame, Zap, Star };
+export const ICONS: Record<string, LucideIcon> = { MousePointerClick, Compass, BookOpen, Hash, Blocks, Sparkles, Trophy, Target, Gem, Gamepad2, Flame, Zap, Star, Hand, Languages };
 
 export const tone = (c: string) => `var(--${c})`;
 export const toneSoft = (c: string) => `var(--${c}-soft)`;

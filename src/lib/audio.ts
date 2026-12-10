@@ -218,14 +218,23 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 
 export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-export function speak(text: string, opts: { interrupt?: boolean; rate?: number } = {}) {
-  if (!prefs.voice || !canSpeak() || !text) return;
+/** A voice for another language ('ta' for Tamil), if this device has one. Never falls back to English. */
+export function voiceFor(lang: string): SpeechSynthesisVoice | null {
+  if (!canSpeak()) return null;
+  const vs = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace('_', '-').split('-')[0] === lang);
+  return vs.find((v) => /-IN$/i.test(v.lang.replace('_', '-'))) ?? vs[0] ?? null;
+}
+
+/** Speaks aloud. With `lang`, only a voice for that language is used; returns false when there is none. */
+export function speak(text: string, opts: { interrupt?: boolean; rate?: number; lang?: string } = {}): boolean {
+  if (!prefs.voice || !canSpeak() || !text) return false;
   const synth = window.speechSynthesis;
+  const v = opts.lang ? voiceFor(opts.lang) : (voice = voice ?? pickVoice());
+  if (opts.lang && !v) return false;
   if (opts.interrupt !== false) synth.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[↑↓←→]/g, ''));
-  voice = voice ?? pickVoice();
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? 'en-IN';
+  if (v) u.voice = v;
+  u.lang = v?.lang ?? 'en-IN';
   u.rate = opts.rate ?? 0.95;
   u.pitch = 1.15;
   u.volume = prefs.voiceVol;
@@ -234,8 +243,10 @@ export function speak(text: string, opts: { interrupt?: boolean; rate?: number }
   u.onerror = () => emitSpeaking(false);
   try {
     synth.speak(u);
+    return true;
   } catch {
     emitSpeaking(false);
+    return false;
   }
 }
 

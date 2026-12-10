@@ -3,11 +3,13 @@ import { VirtualKeyboard } from '../components/VirtualKeyboard';
 import { Bot, ProgressBar, Stars, TopBar, tone } from '../components/ui';
 import { ACTIVITIES, PATH, type ActivityId } from '../lib/activities';
 import { levelFromStars } from '../lib/rewards';
-import { useStore } from '../lib/store';
+import { useStore, type KeyStat } from '../lib/store';
 
 /** Key colour by how often the child gets it right (untried keys keep their normal colour). */
 export function useHeat() {
-  const ks = useStore((s) => s.keyStats);
+  return heatOf(useStore((s) => s.keyStats));
+}
+export function heatOf(ks: Record<string, KeyStat>) {
   const heat: Record<string, string> = {};
   for (const [id, k] of Object.entries(ks)) {
     const n = k.c + k.w;

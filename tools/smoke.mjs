@@ -9,7 +9,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const URL = process.env.SMOKE_URL || 'http://localhost:5360/';
 const MOBILE = !!process.env.SMOKE_MOBILE;
 const ROUTES = (process.env.SMOKE_ROUTES || [
-  '#/learn/find', '#/learn/alphabet', '#/learn/numbers', '#/learn/memory',
+  '#/learn/find', '#/learn/fingers', '#/tamil', '#/learn/alphabet', '#/learn/numbers', '#/learn/memory',
   '#/games/falling', '#/games/bubbles', '#/games/catcher', '#/games/builder', '#/games/treasure',
   '#/words', '#/practice',
 ].join(',')).split(',');
@@ -72,7 +72,8 @@ try {
   }
   // second round of Find the Key at the level Smart Difficulty picked
   console.log(`play #/learn/find (again)  ${await b.evaluate(`__auto('#/learn/find', { wait: 400 })`)}`);
-  const state = await b.evaluate(`JSON.parse(localStorage.getItem('kids-keyboard-adventure:v1'))`);
+  const book = await b.evaluate(`JSON.parse(localStorage.getItem('kids-keyboard-adventure:v2'))`);
+  const state = book.profiles.find((p) => p.id === book.active);
   console.log(`state: stars=${state.stars} coins=${state.coins} lessons=${state.lessons.length} badges=${state.badges.join(',')} sessions=${state.sessions.length}`);
   console.log(errors.length ? `\nCONSOLE ERRORS (${errors.length}):\n${[...new Set(errors)].join('\n')}` : '\nNo console errors.');
 } finally {

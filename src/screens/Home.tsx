@@ -1,47 +1,13 @@
-import { Check, ChevronRight, Flame, Gamepad2, Gift, Keyboard, Map, Play, Settings, ShieldCheck, Sparkles, TrendingUp, Type } from 'lucide-react';
+import { Check, ChevronRight, Flame, Gamepad2, Gift, Keyboard, Languages, Map, Play, Settings, ShieldCheck, Sparkles, TrendingUp, Type } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Art } from '../components/Art';
+import { Avatar, WhoIsPlaying, displayName } from '../components/Profiles';
 import { Bot, Chest, CoinPill, Confetti, Modal, ProgressBar, StarPill } from '../components/ui';
 import { ACTIVITIES, PATH, routeFor } from '../lib/activities';
 import { DAILY_REWARD, dailyFor, levelFromStars } from '../lib/rewards';
-import { actions, nextLesson, useStore } from '../lib/store';
+import { actions, nextLesson, useBook, useStore } from '../lib/store';
 import { go } from '../lib/router';
 import { sfx, speak } from '../lib/audio';
 import { useMedia } from '../lib/useMedia';
-
-export const AVATARS = ['cat', 'dog', 'fish', 'elephant', 'zebra', 'rocket', 'star', 'sun'];
-
-export function Avatar({ i, size = 44 }: { i: number; size?: number }) {
-  return (
-    <span className="grid shrink-0 place-items-center rounded-full" style={{ width: size, height: size, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-      <Art name={AVATARS[i % 8]} size={size * 0.74} />
-    </span>
-  );
-}
-
-function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const p = useStore((s) => s.profile);
-  const [name, setName] = useState(p.name);
-  return (
-    <Modal open={open} onClose={onClose} label="Choose your picture">
-      <h2 className="text-[22px]">Who is playing?</h2>
-      <p className="mt-1" style={{ color: 'var(--muted)' }}>Pick a picture. A grown-up can type a name too.</p>
-      <div className="mt-4 grid grid-cols-4 gap-3" role="radiogroup" aria-label="Pictures">
-        {AVATARS.map((a, i) => (
-          <button key={a} type="button" role="radio" aria-checked={p.avatar === i} aria-label={a} onClick={() => { actions.profile({ avatar: i }); sfx.pop(); }}
-            className="grid place-items-center rounded-full p-1" style={{ outline: p.avatar === i ? '4px solid var(--primary)' : 'none', outlineOffset: 2 }}>
-            <Avatar i={i} size={64} />
-          </button>
-        ))}
-      </div>
-      <label className="mt-5 block font-bold" htmlFor="kid-name">Name (optional)</label>
-      <input id="kid-name" value={name} maxLength={16} onChange={(e) => setName(e.target.value)} autoComplete="off"
-        className="mt-2 h-12 w-full rounded-xl px-4 text-[17px]" style={{ border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--ink)' }} />
-      <p className="mt-2 text-[14px]" style={{ color: 'var(--muted)' }}>Saved only on this device.</p>
-      <button type="button" className="btn btn-primary mt-5 w-full" onClick={() => { actions.profile({ name: name.trim() }); onClose(); }}>Done</button>
-    </Modal>
-  );
-}
 
 function Tile({ title, sub, icon, to }: { title: string; sub: string; icon: ReactNode; to: string }) {
   return (
@@ -115,6 +81,7 @@ export function Home() {
   const next = nextLesson(s);
   const pct = Math.round((s.lessons.length / PATH.length) * 100);
   const [profile, setProfile] = useState(false);
+  const players = useBook((b) => b.profiles.length);
   const small = useMedia('(max-width: 640px)');
   const hello = s.profile.name ? `Hi ${s.profile.name}! I'm KeyBot.` : "Hi! I'm KeyBot, your keyboard buddy.";
   const line = next ? `${hello} Tap Start learning when you are ready!` : `${hello} You finished every lesson! Play any game you like.`;
@@ -122,11 +89,11 @@ export function Home() {
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 pb-12 sm:px-6">
       <header className="flex flex-wrap items-center gap-3 py-4">
-        <button type="button" onClick={() => setProfile(true)} className="flex min-h-[44px] items-center gap-3 rounded-full pr-2" aria-label="Change your picture and name">
-          <Avatar i={s.profile.avatar} />
+        <button type="button" onClick={() => setProfile(true)} className="flex min-h-[44px] items-center gap-3 rounded-full pr-2" aria-label={`${displayName(s.profile)}, level ${lv.level}. Change player or picture`}>
+          <Avatar i={s.profile.avatar} color={s.profile.color} />
           <span className="text-left">
-            <span className="block text-[16px] font-bold leading-tight">{s.profile.name || 'Little typist'}</span>
-            <span className="block text-[13px] muted">Level {lv.level}</span>
+            <span className="block text-[16px] font-bold leading-tight">{displayName(s.profile)}</span>
+            <span className="block text-[13px] muted">Level {lv.level}{players > 1 ? ' · Change player' : ''}</span>
           </span>
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -187,6 +154,7 @@ export function Home() {
         <Tile title="Typing games" sub="Five games to play" to="/games" icon={<Gamepad2 size={20} aria-hidden />} />
         <Tile title="Word adventure" sub="Build words, island by island" to="/words" icon={<Map size={20} aria-hidden />} />
         <Tile title="Typing challenge" sub="Letters, words, sentences" to="/practice" icon={<Type size={20} aria-hidden />} />
+        <Tile title="Tamil typing · தமிழ்" sub="Tamil letters on the Tamil 99 keyboard" to="/tamil" icon={<Languages size={20} aria-hidden />} />
         <Tile title="My rewards" sub="Badges, trophies, robot shop" to="/rewards" icon={<Sparkles size={20} aria-hidden />} />
         <Tile title="My progress" sub="See how you are growing" to="/progress" icon={<TrendingUp size={20} aria-hidden />} />
       </section>
@@ -199,7 +167,7 @@ export function Home() {
         </p>
         <button type="button" className="btn btn-sm" onClick={() => go('/parents')}>For grown-ups</button>
       </footer>
-      <ProfileModal open={profile} onClose={() => setProfile(false)} />
+      <WhoIsPlaying open={profile} onClose={() => setProfile(false)} />
     </div>
   );
 }

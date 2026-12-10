@@ -1,4 +1,6 @@
 // Progress lives only in this browser (localStorage). No accounts, no network, no tracking.
+// One device can hold several children ("profiles"). Each profile is a full State with its own
+// progress, coins, badges, Robot Shop items and settings; the rest of the app reads the active one.
 import { useSyncExternalStore } from 'react';
 import { ACTIVITIES, GAME_IDS, PATH, type ActivityId } from './activities';
 import { accuracyOf, decide, nextLevel, PASS_ACCURACY, starsFor, type Decision } from './adaptive';
@@ -11,9 +13,15 @@ export interface DayStat { ms: number; correct: number; wrong: number; stars: nu
 export interface Session { at: number; activity: ActivityId; level: number; acc: number; correct: number; wrong: number; score: number; stars: number; durMs: number; wpm?: number }
 export interface Settings extends AudioPrefs { theme: 'auto' | 'light' | 'dark'; contrast: boolean; reducedMotion: boolean; captions: boolean }
 
+export const PROFILE_COLORS = ['sky', 'mint', 'sun', 'pink', 'grape', 'orange', 'coral', 'lime'] as const;
+export type ProfileColor = (typeof PROFILE_COLORS)[number];
+export interface Profile { name: string; avatar: number; color: ProfileColor }
+export const MAX_PROFILES = 8;
+
 export interface State {
   v: 1;
-  profile: { name: string; avatar: number };
+  id: string;
+  profile: Profile;
   stars: number;
   coins: number;
   keyStats: Record<string, KeyStat>;
@@ -38,7 +46,12 @@ export interface State {
   createdAt: number;
 }
 
-const KEY = 'kids-keyboard-adventure:v1';
+/** Every child on this device, and who is playing now. */
+export interface Book { v: 2; active: string; profiles: State[] }
+
+/** The save before profiles existed (one child). Never written again, never deleted: it stays as a backup. */
+export const LEGACY_KEY = 'kids-keyboard-adventure:v1';
+export const KEY = 'kids-keyboard-adventure:v2';
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const yesterday = () => today(new Date(Date.now() - 864e5));
 
@@ -52,10 +65,13 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto', contrast: false, reducedMotion: false, captions: true,
 };
 
-function fresh(): State {
+const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+export function fresh(profile: Partial<Profile> = {}): State {
   return {
     v: 1,
-    profile: { name: '', avatar: 0 },
+    id: newId(),
+    profile: { name: '', avatar: 0, color: 'sky', ...profile },
     stars: 0,
     coins: 0,
     keyStats: {},
@@ -81,65 +97,118 @@ function fresh(): State {
   };
 }
 
-function load(): State {
+/** Fill in anything an older save is missing, so it picks up new fields. */
+export function normalize(raw: Partial<State>): State {
+  const base = fresh();
+  const color = PROFILE_COLORS.includes(raw.profile?.color as ProfileColor) ? (raw.profile!.color as ProfileColor) : base.profile.color;
+  return {
+    ...base, ...raw,
+    v: 1,
+    id: typeof raw.id === 'string' && raw.id ? raw.id : base.id,
+    profile: { ...base.profile, ...raw.profile, color },
+    activities: { ...base.activities, ...raw.activities },
+    equipped: { ...base.equipped, ...raw.equipped },
+    settings: { ...base.settings, ...raw.settings },
+  };
+}
+
+const bookOf = (profiles: State[], active?: string): Book => ({
+  v: 2,
+  active: profiles.some((p) => p.id === active) ? active! : profiles[0].id,
+  profiles,
+});
+
+/**
+ * Read the saves. A profiles save (v2) wins. Without one, the old single-child save (v1) becomes the
+ * first profile, with every star, coin, badge, item and setting kept. A damaged save never wipes the other.
+ */
+export function loadBook(v2raw: string | null, v1raw: string | null): Book {
+  if (v2raw) {
+    try {
+      const b = JSON.parse(v2raw) as Partial<Book>;
+      const list = Array.isArray(b.profiles) ? b.profiles.filter((p) => p && typeof p === 'object').map(normalize) : [];
+      // ids must be unique for switching to work
+      const seen = new Set<string>();
+      list.forEach((p) => {
+        if (seen.has(p.id)) p.id = newId();
+        seen.add(p.id);
+      });
+      if (list.length) return bookOf(list, b.active);
+    } catch {
+      /* fall through to the old save */
+    }
+  }
+  if (v1raw) {
+    try {
+      const s = JSON.parse(v1raw) as Partial<State>;
+      if (s && typeof s === 'object') return bookOf([normalize(s)]);
+    } catch {
+      /* start fresh */
+    }
+  }
+  return bookOf([fresh()]);
+}
+
+function readStorage(): Book {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return fresh();
-    const s = JSON.parse(raw) as State;
-    const base = fresh();
-    // merge so older saves pick up new fields
-    return {
-      ...base, ...s,
-      activities: { ...base.activities, ...s.activities },
-      equipped: { ...base.equipped, ...s.equipped },
-      settings: { ...base.settings, ...s.settings },
-    };
+    return loadBook(localStorage.getItem(KEY), localStorage.getItem(LEGACY_KEY));
   } catch {
-    return fresh();
+    return bookOf([fresh()]);
   }
 }
 
-let state: State = typeof window === 'undefined' ? fresh() : load();
+let book: Book = typeof window === 'undefined' ? bookOf([fresh()]) : readStorage();
 const subs = new Set<() => void>();
 let saveTimer: number | null = null;
 
+const write = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(book));
+  } catch {
+    /* storage full or blocked: progress stays for this visit */
+  }
+};
 function persist() {
-  if (saveTimer !== null) return;
+  if (typeof window === 'undefined' || saveTimer !== null) return;
   saveTimer = window.setTimeout(() => {
     saveTimer = null;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      /* storage full or blocked: progress stays for this visit */
-    }
+    write();
   }, 250);
 }
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     if ((window as unknown as { __kkaNoSave?: boolean }).__kkaNoSave) return; // test tools rewriting the save
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    write();
   });
 }
 
-export const getState = () => state;
-function set(fn: (s: State) => State) {
-  state = fn(state);
+const active = (): State => book.profiles.find((p) => p.id === book.active) ?? book.profiles[0];
+const emit = () => subs.forEach((f) => f());
+function setBook(fn: (b: Book) => Book) {
+  book = fn(book);
   persist();
-  subs.forEach((f) => f());
+  emit();
 }
+
+/** The child playing now. */
+export const getState = () => active();
+export const getBook = () => book;
+/** Change one profile (the active one unless an id is given). */
+function setFor(id: string, fn: (s: State) => State) {
+  setBook((b) => ({ ...b, profiles: b.profiles.map((p) => (p.id === id ? fn(p) : p)) }));
+}
+const set = (fn: (s: State) => State) => setFor(book.active, fn);
+const subscribe = (cb: () => void) => {
+  subs.add(cb);
+  return () => void subs.delete(cb);
+};
+/** Read from the active child's state. */
 export function useStore<T>(sel: (s: State) => T): T {
-  return useSyncExternalStore(
-    (cb) => {
-      subs.add(cb);
-      return () => void subs.delete(cb);
-    },
-    () => sel(state),
-    () => sel(state),
-  );
+  return useSyncExternalStore(subscribe, () => sel(active()), () => sel(active()));
+}
+/** Read from the whole device save (every child). Selectors must return stored values, not new objects. */
+export function useBook<T>(sel: (b: Book) => T): T {
+  return useSyncExternalStore(subscribe, () => sel(book), () => sel(book));
 }
 
 // ---------- helpers ----------
@@ -191,6 +260,8 @@ function checkBadges(s: State, extra: string[] = []): { s: State; added: string[
   if (GAME_IDS.every((g) => s.gamesPlayed.includes(g))) ids.push('game-fan');
   if (s.streak.count >= 3) ids.push('streak-3');
   if (s.bestWpm >= 12) ids.push('speedy');
+  if ((s.activities.fingers.rating[1] ?? 0) > 0) ids.push('home-row-hero');
+  if ((s.activities.tamil.rating[4] ?? 0) > 0) ids.push('tamil-star');
   return award(s, ids);
 }
 
@@ -315,13 +386,14 @@ export const actions = {
 
   buy(itemId: string): boolean {
     const item = SHOP.find((i) => i.id === itemId);
-    if (!item || state.owned.includes(itemId) || state.coins < item.price) return false;
+    const st = active();
+    if (!item || st.owned.includes(itemId) || st.coins < item.price) return false;
     set((s) => ({ ...s, coins: s.coins - item.price, owned: [...s.owned, itemId], equipped: { ...s.equipped, [item.slot]: itemId } }));
     return true;
   },
   equip(itemId: string) {
     const item = SHOP.find((i) => i.id === itemId);
-    if (!item || !state.owned.includes(itemId)) return;
+    if (!item || !active().owned.includes(itemId)) return;
     set((s) => ({ ...s, equipped: { ...s.equipped, [item.slot]: itemId } }));
   },
   grant(itemId: string) {
@@ -329,7 +401,7 @@ export const actions = {
   },
 
   claimDaily(i: number): boolean {
-    const s0 = rollDaily(state);
+    const s0 = rollDaily(active());
     const def = dailyFor(s0.daily.date)[i];
     if (!def || s0.daily.claimed[i] || s0.daily.progress[i] < def.goal) return false;
     set((s) => {
@@ -345,15 +417,39 @@ export const actions = {
     set((s) => withDay(touchDay(s), (d) => ({ ...d, ms: d.ms + ms })));
   },
 
-  settings(patch: Partial<Settings>) {
-    set((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+  /** Settings belong to one child; the parent dashboard can change another child's. */
+  settings(patch: Partial<Settings>, id = book.active) {
+    setFor(id, (s) => ({ ...s, settings: { ...s.settings, ...patch } }));
   },
-  profile(patch: Partial<State['profile']>) {
-    set((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
+  profile(patch: Partial<Profile>, id = book.active) {
+    setFor(id, (s) => ({ ...s, profile: { ...s.profile, ...patch } }));
   },
-  resetAll() {
-    const keep = state.settings;
-    set(() => ({ ...fresh(), settings: keep }));
+  /** Clears one child's progress (stars, coins, badges, items, history). Name, picture and settings stay. */
+  resetAll(id = book.active) {
+    setFor(id, (s) => ({ ...fresh(s.profile), id: s.id, settings: s.settings }));
+  },
+
+  // ---------- profiles ----------
+  switchProfile(id: string) {
+    if (id === book.active || !book.profiles.some((p) => p.id === id)) return;
+    setBook((b) => ({ ...b, active: id }));
+  },
+  /** Adds a child and makes them the one playing. New children start with the current sound and display settings. */
+  addProfile(profile: Partial<Profile>): string | null {
+    if (book.profiles.length >= MAX_PROFILES) return null;
+    const p = { ...fresh(profile), settings: { ...active().settings } };
+    setBook((b) => ({ ...b, active: p.id, profiles: [...b.profiles, p] }));
+    return p.id;
+  },
+  /** Removes a child for good. The last child can't be removed (reset them instead). */
+  deleteProfile(id: string): boolean {
+    if (book.profiles.length <= 1 || !book.profiles.some((p) => p.id === id)) return false;
+    setBook((b) => {
+      const profiles = b.profiles.filter((p) => p.id !== id);
+      return { ...b, profiles, active: b.active === id ? profiles[0].id : b.active };
+    });
+    write(); // a deletion is saved straight away
+    return true;
   },
   /** Refresh daily challenges if the date changed while the app was open. */
   refreshDay() {

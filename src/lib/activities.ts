@@ -3,7 +3,7 @@
 export type ActivityId =
   | 'explore' | 'find' | 'alphabet' | 'numbers' | 'memory'
   | 'falling' | 'bubbles' | 'catcher' | 'builder' | 'treasure'
-  | 'words' | 'practice';
+  | 'words' | 'practice' | 'fingers' | 'tamil';
 
 export interface ActivityMeta {
   id: ActivityId;
@@ -78,14 +78,24 @@ export const ACTIVITIES: Record<ActivityId, ActivityMeta> = {
     levels: ['Single letters', 'Letter twins', 'Simple words', 'Short words', 'Sentences'],
     intro: 'Type what you see. The yellow box shows the next key.',
   },
+  fingers: {
+    id: 'fingers', name: 'Finger Lessons', short: 'Home row', route: '/learn/fingers', parent: '/learn', color: 'mint', kind: 'learn',
+    levels: ['Home row: A S D F J K L ;', 'Home row with G and H', 'Top row', 'Bottom row', 'All three rows'],
+    intro: 'Rest your fingers on the home row: A S D F for your left hand, J K L ; for your right. Feel the little bumps on F and J? Each key has a finger. The colours show which one!',
+  },
+  tamil: {
+    id: 'tamil', name: 'Tamil Typing', short: 'தமிழ்', route: '/tamil', parent: '/', color: 'orange', kind: 'learn',
+    levels: ['உயிர்: vowels', 'மெய்: first consonants', 'மெய்: all consonants', 'உயிர்மெய்: joined letters', 'புள்ளி and words'],
+    intro: 'Vanakkam! Let us type Tamil letters on the Tamil 99 keyboard. Vowels are on the left, consonants on the right.',
+  },
 };
 
 export const GAME_IDS: ActivityId[] = ['falling', 'bubbles', 'catcher', 'builder', 'treasure'];
-export const LEARN_IDS: ActivityId[] = ['explore', 'find', 'alphabet', 'numbers', 'memory'];
+export const LEARN_IDS: ActivityId[] = ['explore', 'find', 'fingers', 'alphabet', 'numbers', 'memory'];
 
 export interface Lesson { id: string; title: string; activity: ActivityId; level: number }
 
-/** The guided path. A lesson is done when its activity's level is passed. */
+/** The guided path. A lesson is done when its activity's level is passed. Ids are stable (saved), order is not. */
 export const PATH: Lesson[] = [
   { id: 'l1', title: 'Meet your keyboard', activity: 'explore', level: 1 },
   { id: 'l2', title: 'Find the letters', activity: 'find', level: 1 },
@@ -95,15 +105,18 @@ export const PATH: Lesson[] = [
   { id: 'l6', title: 'Type single letters', activity: 'practice', level: 1 },
   { id: 'l7', title: 'Pop the bubbles', activity: 'bubbles', level: 1 },
   { id: 'l8', title: 'Letter twins', activity: 'practice', level: 2 },
+  { id: 'l21', title: 'Home row fingers', activity: 'fingers', level: 1 },
   { id: 'l9', title: 'Count 1 to 10', activity: 'numbers', level: 2 },
   { id: 'l10', title: 'Falling letters', activity: 'falling', level: 1 },
   { id: 'l11', title: 'Letters and numbers', activity: 'find', level: 2 },
   { id: 'l12', title: 'Your first words', activity: 'practice', level: 3 },
+  { id: 'l22', title: 'Top row fingers', activity: 'fingers', level: 3 },
   { id: 'l13', title: 'Build a word', activity: 'builder', level: 1 },
   { id: 'l14', title: 'Memory challenge', activity: 'memory', level: 1 },
   { id: 'l15', title: 'Catch the letter', activity: 'catcher', level: 1 },
   { id: 'l16', title: 'Missing numbers', activity: 'numbers', level: 3 },
   { id: 'l17', title: 'Short words', activity: 'practice', level: 4 },
+  { id: 'l23', title: 'Bottom row fingers', activity: 'fingers', level: 4 },
   { id: 'l18', title: 'Treasure hunt', activity: 'treasure', level: 1 },
   { id: 'l19', title: 'Find every key', activity: 'find', level: 3 },
   { id: 'l20', title: 'Type sentences', activity: 'practice', level: 5 },

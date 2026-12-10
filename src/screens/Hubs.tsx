@@ -1,4 +1,4 @@
-import { ChevronRight, Brain, Crosshair, Gem, Keyboard, CircleDot, Hash, BookA, CloudRain, MoveRight, Blocks, Route } from 'lucide-react';
+import { ChevronRight, Brain, Crosshair, Gem, Hand, Keyboard, CircleDot, Hash, BookA, CloudRain, Languages, MoveRight, Blocks, Route } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ACTIVITIES, GAME_IDS, LEARN_IDS, type ActivityId } from '../lib/activities';
 import { useStore } from '../lib/store';
@@ -8,7 +8,7 @@ import { Bot, Stars, TopBar } from '../components/ui';
 const ICON: Record<ActivityId, LucideIcon> = {
   explore: Keyboard, find: Crosshair, alphabet: BookA, numbers: Hash, memory: Brain,
   falling: CloudRain, bubbles: CircleDot, catcher: MoveRight, builder: Blocks, treasure: Gem,
-  words: Route, practice: Keyboard,
+  words: Route, practice: Keyboard, fingers: Hand, tamil: Languages,
 };
 
 export function ActivityCard({ id }: { id: ActivityId; n?: number }) {

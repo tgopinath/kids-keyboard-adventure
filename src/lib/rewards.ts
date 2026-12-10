@@ -14,6 +14,8 @@ export const BADGES: Badge[] = [
   { id: 'game-fan', name: 'Game Fan', how: 'Play all 5 typing games', icon: 'Gamepad2', color: 'sky' },
   { id: 'streak-3', name: 'Three in a Row', how: 'Play on 3 days in a row', icon: 'Flame', color: 'orange' },
   { id: 'speedy', name: 'Speedy Fingers', how: 'Type 12 words a minute in Typing Challenge', icon: 'Zap', color: 'pink' },
+  { id: 'home-row-hero', name: 'Home Row Hero', how: 'Pass the home row in Finger Lessons', icon: 'Hand', color: 'mint' },
+  { id: 'tamil-star', name: 'Tamil Star', how: 'Pass the joined letters level in Tamil Typing', icon: 'Languages', color: 'orange' },
 ];
 
 export type Slot = 'skin' | 'head' | 'face' | 'neck' | 'world';
@@ -89,6 +91,7 @@ export const TROPHY_NAMES: Partial<Record<ActivityId, string>> = {
   find: 'Key Finder Cup', alphabet: 'Alphabet Cup', numbers: 'Number Cup', memory: 'Memory Cup',
   falling: 'Falling Letters Cup', bubbles: 'Bubble Cup', catcher: 'Catcher Cup', builder: 'Builder Cup',
   treasure: 'Treasure Cup', words: 'Island Cup', practice: 'Typing Cup', explore: 'Explorer Cup',
+  fingers: 'Finger Cup', tamil: 'Tamil Cup',
 };
 
 /** Child level from total stars: 15, 45, 90, 150 … stars. */

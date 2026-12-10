@@ -1,4 +1,4 @@
-import { Download, Lock, ShieldCheck, Trash2 } from 'lucide-react';
+import { Download, Lock, Pencil, Play, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BarChart } from '../components/BarChart';
 import { VirtualKeyboard } from '../components/VirtualKeyboard';
@@ -7,8 +7,9 @@ import { ACTIVITIES, GAME_IDS, PATH, type ActivityId } from '../lib/activities';
 import { KEYS, shortName } from '../lib/keys';
 import { accuracyOf } from '../lib/adaptive';
 import { levelFromStars } from '../lib/rewards';
-import { actions, getState, today, totals, useStore } from '../lib/store';
-import { HeatLegend, useHeat } from './MyProgress';
+import { actions, MAX_PROFILES, PROFILE_COLORS, today, totals, useBook, type State } from '../lib/store';
+import { HeatLegend, heatOf } from './MyProgress';
+import { Avatar, ProfileForm, displayName } from '../components/Profiles';
 import { SettingsPanel } from './Settings';
 
 function Gate({ onPass }: { onPass: () => void }) {
@@ -42,11 +43,12 @@ const fmtTime = (ms: number) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 };
 
-function Dashboard() {
-  const s = useStore((st) => st);
+/** One child's progress. The parent can look at any child without switching who is playing. */
+function Dashboard({ s }: { s: State }) {
   const t = totals(s);
   const lv = levelFromStars(s.stars);
-  const heat = useHeat();
+  const heat = useMemo(() => heatOf(s.keyStats), [s.keyStats]);
+  const name = displayName(s.profile);
   const [confirm, setConfirm] = useState(false);
 
   const days = useMemo(() => {
@@ -80,11 +82,11 @@ function Dashboard() {
   const avgWpm = practice.length ? Math.round(practice.reduce((a, x) => a + (x.wpm ?? 0), 0) / practice.length) : 0;
 
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `keyboard-adventure-progress-${today()}.json`;
+    a.download = `keyboard-adventure-${(s.profile.name || 'player').replace(/[^\w-]+/g, '-').toLowerCase()}-${today()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -182,28 +184,97 @@ function Dashboard() {
       </section>
 
       <section className="panel p-4 sm:p-5">
-        <h2 className="text-[18px]">Settings</h2>
-        <SettingsPanel />
+        <h2 className="text-[18px]">Settings for {name}</h2>
+        <SettingsPanel id={s.id} />
       </section>
 
       <section className="panel p-4 sm:p-5">
         <h2 className="flex items-center gap-2 text-[18px]"><ShieldCheck size={26} aria-hidden /> Privacy</h2>
         <p className="mt-2 max-w-[70ch]">There are no accounts, ads, analytics or trackers. All progress is saved in this browser only (localStorage) and never leaves the device. Voice uses the speech engine built into the browser, and every sound is made on the device.</p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" className="btn btn-sm" onClick={exportData}><Download size={18} aria-hidden /> Save a copy of progress</button>
-          <button type="button" className="btn btn-sm btn-coral" onClick={() => setConfirm(true)}><Trash2 size={18} aria-hidden /> Reset all progress</button>
+          <button type="button" className="btn btn-sm" onClick={exportData}><Download size={18} aria-hidden /> Save a copy of {name}'s progress</button>
+          <button type="button" className="btn btn-sm btn-coral" onClick={() => setConfirm(true)}><Trash2 size={18} aria-hidden /> Reset {name}'s progress</button>
         </div>
       </section>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} label="Reset all progress?">
-        <h2 className="text-[22px]">Reset all progress?</h2>
-        <p className="mt-2">This removes stars, coins, badges, levels and history from this device. Settings stay. It cannot be undone.</p>
+      <Modal open={confirm} onClose={() => setConfirm(false)} label={`Reset ${name}'s progress?`}>
+        <h2 className="text-[22px]">Reset {name}'s progress?</h2>
+        <p className="mt-2">This removes {name}'s stars, coins, badges, robot items, levels and history from this device. Name, picture and settings stay. Other children are not touched. It cannot be undone.</p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button type="button" className="btn" data-autofocus onClick={() => setConfirm(false)}>Keep it</button>
-          <button type="button" className="btn btn-coral" onClick={() => { actions.resetAll(); setConfirm(false); }}>Reset</button>
+          <button type="button" className="btn btn-coral" onClick={() => { actions.resetAll(s.id); setConfirm(false); }}>Reset</button>
         </div>
       </Modal>
     </div>
+  );
+}
+
+/** Every child on this device: switch between them, add, rename, make one the player, or remove one. */
+function Children() {
+  const profiles = useBook((b) => b.profiles);
+  const activeId = useBook((b) => b.active);
+  const [viewId, setViewId] = useState(activeId);
+  const [modal, setModal] = useState<null | 'rename' | 'add' | 'delete'>(null);
+  const view = profiles.find((p) => p.id === viewId) ?? profiles.find((p) => p.id === activeId) ?? profiles[0];
+  const n = profiles.indexOf(view);
+  const name = displayName(view.profile, n);
+  const freeColor = PROFILE_COLORS.find((c) => !profiles.some((p) => p.profile.color === c)) ?? 'sky';
+  return (
+    <>
+      <section className="panel mb-4 p-4 sm:p-5" aria-labelledby="kids-h">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="kids-h" className="flex items-center gap-2 text-[18px]"><Users size={22} aria-hidden /> Children on this device</h2>
+          <button type="button" className="btn btn-sm" disabled={profiles.length >= MAX_PROFILES} onClick={() => setModal('add')}><UserPlus size={18} aria-hidden /> Add a child</button>
+        </div>
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="tablist" aria-label="Choose a child">
+          {profiles.map((p, i) => (
+            <button key={p.id} type="button" role="tab" aria-selected={p.id === view.id} onClick={() => setViewId(p.id)}
+              className="kb-tab flex shrink-0 items-center gap-2" style={{ minHeight: 48, paddingLeft: 6 }}>
+              <Avatar i={p.profile.avatar} color={p.profile.color} size={34} />
+              {displayName(p.profile, i)}{p.id === activeId ? <span className="sr-only"> (playing now)</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Avatar i={view.profile.avatar} color={view.profile.color} size={56} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[20px] font-bold leading-tight">{name}</p>
+            <p className="text-[14px] muted">{view.id === activeId ? 'Playing now' : 'Not playing now'} · started {new Date(view.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {view.id !== activeId && <button type="button" className="btn btn-sm btn-mint" onClick={() => actions.switchProfile(view.id)}><Play size={16} aria-hidden /> Play as {name}</button>}
+            <button type="button" className="btn btn-sm" onClick={() => setModal('rename')}><Pencil size={16} aria-hidden /> Rename</button>
+            <button type="button" className="btn btn-sm btn-coral" disabled={profiles.length < 2} onClick={() => setModal('delete')} title={profiles.length < 2 ? 'The only child can be reset, not removed' : undefined}>
+              <Trash2 size={16} aria-hidden /> Remove
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <Dashboard key={view.id} s={view} />
+
+      <Modal open={modal === 'rename'} onClose={() => setModal(null)} label={`Change ${name}`}>
+        <h2 className="text-[22px]">Change {name}</h2>
+        <div className="mt-4"><ProfileForm initial={view.profile} submit="Save" onCancel={() => setModal(null)} onDone={(p) => { actions.profile(p, view.id); setModal(null); }} /></div>
+      </Modal>
+      <Modal open={modal === 'add'} onClose={() => setModal(null)} label="Add a child">
+        <h2 className="text-[22px]">Add a child</h2>
+        <p className="mt-1 muted">They get their own progress, coins, badges, robot and settings. They become the player now.</p>
+        <div className="mt-4">
+          <ProfileForm initial={{ name: '', avatar: profiles.length % 8, color: freeColor }} submit="Add" onCancel={() => setModal(null)}
+            onDone={(p) => { const id = actions.addProfile(p); if (id) setViewId(id); setModal(null); }} />
+        </div>
+      </Modal>
+      <Modal open={modal === 'delete'} onClose={() => setModal(null)} label={`Remove ${name}?`}>
+        <h2 className="text-[22px]">Remove {name}?</h2>
+        <p className="mt-2">This deletes {name} and all of {name}'s stars, coins, badges, robot items, settings and history from this device. Other children are not touched. It cannot be undone.</p>
+        <p className="mt-2 text-[14px] muted">Tip: save a copy of {name}'s progress first (below, under Privacy).</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button type="button" className="btn" data-autofocus onClick={() => setModal(null)}>Keep {name}</button>
+          <button type="button" className="btn btn-coral" onClick={() => { actions.deleteProfile(view.id); setViewId(activeId === view.id ? '' : activeId); setModal(null); }}>Remove</button>
+        </div>
+      </Modal>
+    </>
   );
 }
 
@@ -214,7 +285,7 @@ export function Parents() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-12 sm:px-6">
       <TopBar title="Parent Dashboard" parent="/" />
-      {ok ? <Dashboard /> : <Gate onPass={() => { setOk(true); try { sessionStorage.setItem('kka-parent', '1'); } catch { /* ignore */ } }} />}
+      {ok ? <Children /> : <Gate onPass={() => { setOk(true); try { sessionStorage.setItem('kka-parent', '1'); } catch { /* ignore */ } }} />}
     </div>
   );
 }

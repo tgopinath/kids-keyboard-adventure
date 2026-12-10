@@ -14,7 +14,7 @@ export function BarChart({ title, bars, max, unit = '', color = 'var(--primary)'
   const iw = W - padL - 8, ih = H - padB - padT;
   const step = iw / bars.length;
   const bw = Math.min(26, step * 0.6);
-  const ticks = [0, 0.5, 1].map((t) => Math.round(top * t));
+  const ticks = [...new Set([0, 0.5, 1].map((t) => Math.round(top * t)))]; // a tiny max (1) would repeat a tick
   return (
     <figure className="m-0">
       <div className="mb-2 flex items-center justify-between gap-3">

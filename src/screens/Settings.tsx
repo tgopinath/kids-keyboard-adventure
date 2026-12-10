@@ -1,7 +1,7 @@
 import { Music, Volume2, MessageCircle, Contrast, Wind, SunMoon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Slider, Toggle, TopBar } from '../components/ui';
-import { actions, useStore, type Settings } from '../lib/store';
+import { actions, useBook, useStore, type Settings } from '../lib/store';
 import { canSpeak, speak, sfx } from '../lib/audio';
 
 function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
@@ -13,10 +13,12 @@ function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-/** Sound, voice and display settings. Used on the Settings screen and in the parent dashboard. */
-export function SettingsPanel() {
-  const st = useStore((s) => s.settings);
-  const set = (p: Partial<Settings>) => actions.settings(p);
+/** Sound, voice and display settings for one child (the one playing, unless an id is given). Used on the Settings screen and in the parent dashboard. */
+export function SettingsPanel({ id }: { id?: string }) {
+  const mine = useStore((s) => s.settings);
+  const theirs = useBook((b) => (id ? b.profiles.find((p) => p.id === id)?.settings : undefined));
+  const st = theirs ?? mine;
+  const set = (p: Partial<Settings>) => actions.settings(p, id);
   return (
     <div>
       <Row icon={<Music size={24} />}>
@@ -54,9 +56,12 @@ export function SettingsPanel() {
 }
 
 export function SettingsScreen() {
+  const name = useStore((s) => s.profile.name);
+  const players = useBook((b) => b.profiles.length);
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pb-12 sm:px-6">
       <TopBar title="Settings" parent="/" />
+      {players > 1 && <p className="mb-3 muted">These settings are just for {name || 'this player'}. Each player has their own.</p>}
       <section className="panel p-4 sm:p-6"><SettingsPanel /></section>
     </div>
   );

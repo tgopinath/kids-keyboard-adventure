@@ -235,3 +235,46 @@ export function shortName(id: string): string {
   if (k.kind === 'symbol') return k.name.replace(/^the /, '');
   return k.name.replace(/^the /, '');
 }
+
+// ---------- Touch typing: which finger presses which key ----------
+
+export type Finger = 'lp' | 'lr' | 'lm' | 'li' | 'th' | 'ri' | 'rm' | 'rr' | 'rp';
+export interface FingerDef { id: Finger; hand: 'left' | 'right' | 'both'; name: string; color: string }
+
+/** Mirror fingers share a colour; the hand tells them apart. Colours are token names. */
+export const FINGERS: Record<Finger, FingerDef> = {
+  lp: { id: 'lp', hand: 'left', name: 'left little finger', color: 'pink' },
+  lr: { id: 'lr', hand: 'left', name: 'left ring finger', color: 'orange' },
+  lm: { id: 'lm', hand: 'left', name: 'left middle finger', color: 'mint' },
+  li: { id: 'li', hand: 'left', name: 'left pointer finger', color: 'sky' },
+  th: { id: 'th', hand: 'both', name: 'thumb', color: 'grape' },
+  ri: { id: 'ri', hand: 'right', name: 'right pointer finger', color: 'sky' },
+  rm: { id: 'rm', hand: 'right', name: 'right middle finger', color: 'mint' },
+  rr: { id: 'rr', hand: 'right', name: 'right ring finger', color: 'orange' },
+  rp: { id: 'rp', hand: 'right', name: 'right little finger', color: 'pink' },
+};
+
+const FINGER_KEYS: Record<Finger, string[]> = {
+  lp: ['Backquote', 'Digit1', 'Tab', 'KeyQ', 'CapsLock', 'KeyA', 'ShiftLeft', 'KeyZ'],
+  lr: ['Digit2', 'KeyW', 'KeyS', 'KeyX'],
+  lm: ['Digit3', 'KeyE', 'KeyD', 'KeyC'],
+  li: ['Digit4', 'Digit5', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyV', 'KeyB'],
+  th: ['Space'],
+  ri: ['Digit6', 'Digit7', 'KeyY', 'KeyU', 'KeyH', 'KeyJ', 'KeyN', 'KeyM'],
+  rm: ['Digit8', 'KeyI', 'KeyK', 'Comma'],
+  rr: ['Digit9', 'KeyO', 'KeyL', 'Period'],
+  rp: ['Digit0', 'Minus', 'Equal', 'Backspace', 'KeyP', 'BracketLeft', 'BracketRight', 'Backslash', 'Semicolon', 'Quote', 'Enter', 'Slash', 'ShiftRight'],
+};
+export const FINGER_OF: Record<string, Finger> = Object.fromEntries(
+  (Object.keys(FINGER_KEYS) as Finger[]).flatMap((f) => FINGER_KEYS[f].map((k) => [k, f])),
+);
+/** Where each finger rests. */
+export const HOME_KEYS: Record<Exclude<Finger, 'th'>, string> = { lp: 'KeyA', lr: 'KeyS', lm: 'KeyD', li: 'KeyF', ri: 'KeyJ', rm: 'KeyK', rr: 'KeyL', rp: 'Semicolon' };
+
+/** The typing block (letters plus ; , . /) for finger lessons: small enough for a phone, no tabs. */
+export const TOUCH_ROWS: Row[] = [
+  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'],
+  [{ gap: 0.25 }, 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'],
+  [{ gap: 0.75 }, 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
+  [{ gap: 2.5 }, 'Space', { gap: 2.5 }],
+];

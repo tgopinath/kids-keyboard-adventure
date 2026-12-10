@@ -2,10 +2,11 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { installPhysicalKeyboard } from './lib/input';
 import { setAudioPrefs, unlockAudio, sfx } from './lib/audio';
-import { actions, onBadges, useStore } from './lib/store';
+import { actions, getBook, onBadges, useStore } from './lib/store';
 import { useRoute, go } from './lib/router';
 import { BADGES } from './lib/rewards';
 import { ICONS } from './components/ui';
+import { WhoIsPlaying } from './components/Profiles';
 import { Home } from './screens/Home';
 import { LearnHub, GamesHub } from './screens/Hubs';
 
@@ -22,6 +23,8 @@ const FindKey = screen(() => import('./screens/FindKey'), 'FindKey');
 const Alphabet = screen(() => import('./screens/Alphabet'), 'Alphabet');
 const Numbers = screen(() => import('./screens/Numbers'), 'Numbers');
 const Memory = screen(() => import('./screens/Memory'), 'Memory');
+const Fingers = screen(() => import('./screens/Fingers'), 'Fingers');
+const Tamil = screen(() => import('./screens/Tamil'), 'Tamil');
 const FallingLetters = screen(() => import('./screens/games/FallingLetters'), 'FallingLetters');
 const BubblePop = screen(() => import('./screens/games/BubblePop'), 'BubblePop');
 const LetterCatcher = screen(() => import('./screens/games/LetterCatcher'), 'LetterCatcher');
@@ -118,6 +121,19 @@ function NotFound() {
   );
 }
 
+/** With more than one child on this device, ask who is playing once per visit. */
+function StartPicker() {
+  const [open, setOpen] = useState(() => {
+    if (getBook().profiles.length < 2) return false;
+    try { return sessionStorage.getItem('kka-picked') !== '1'; } catch { return true; }
+  });
+  const close = () => {
+    setOpen(false);
+    try { sessionStorage.setItem('kka-picked', '1'); } catch { /* ignore */ }
+  };
+  return <WhoIsPlaying open={open} onClose={close} />;
+}
+
 function useWarmScreens() {
   useEffect(() => {
     const t = setTimeout(() => loaders.forEach((l) => void l().catch(() => {})), 1500);
@@ -144,6 +160,8 @@ export default function App() {
     case '/learn/alphabet': screen = <Alphabet level={level} />; break;
     case '/learn/numbers': screen = <Numbers level={level} />; break;
     case '/learn/memory': screen = <Memory level={level} />; break;
+    case '/learn/fingers': screen = <Fingers level={level} />; break;
+    case '/tamil': screen = <Tamil level={level} />; break;
     case '/games/falling': screen = <FallingLetters level={level} />; break;
     case '/games/bubbles': screen = <BubblePop level={level} />; break;
     case '/games/catcher': screen = <LetterCatcher level={level} />; break;
@@ -165,6 +183,7 @@ export default function App() {
         <Suspense fallback={null}>{screen}</Suspense>
       </main>
       <BadgeToasts />
+      <StartPicker />
     </MotionConfig>
   );
 }

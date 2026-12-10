@@ -34,9 +34,9 @@ try {
     await send('Page.navigate', { url: URL });
     await sleep(2200);
     await evaluate(HELPERS);
-    await evaluate(`(() => { const k = 'kids-keyboard-adventure:v1'; const s = JSON.parse(localStorage.getItem(k) || 'null'); return !!s })()`);
+    await evaluate(`(() => { const k = 'kids-keyboard-adventure:v2'; const s = JSON.parse(localStorage.getItem(k) || 'null'); return !!s })()`);
     for (const r of ['#/learn/find', '#/learn/alphabet', '#/learn/numbers']) await evaluate(`__auto(${JSON.stringify(r)}, { wait: 300, wrongEvery: 7 })`);
-    await evaluate(`(() => { window.__kkaNoSave = true; const k='kids-keyboard-adventure:v1'; const s = JSON.parse(localStorage.getItem(k)); s.coins = 140; s.owned.push('head:party','neck:bow','skin:mint'); s.equipped.head='head:party'; s.equipped.neck='neck:bow'; s.profile = { name: 'Asha', avatar: 0 }; s.streak = { last: s.streak.last, count: 3, best: 4 }; s.settings.music = false; s.settings.voice = false; localStorage.setItem(k, JSON.stringify(s)); location.hash = '#/'; location.reload(); 1 })()`);
+    await evaluate(`(() => { window.__kkaNoSave = true; const k='kids-keyboard-adventure:v2'; const b = JSON.parse(localStorage.getItem(k)); const s = b.profiles.find((p) => p.id === b.active); s.coins = 140; s.owned.push('head:party','neck:bow','skin:mint'); s.equipped.head='head:party'; s.equipped.neck='neck:bow'; s.profile = { name: 'Asha', avatar: 0, color: 'sky' }; s.streak = { last: s.streak.last, count: 3, best: 4 }; s.settings.music = false; s.settings.voice = false; localStorage.setItem(k, JSON.stringify(b)); location.hash = '#/'; location.reload(); 1 })()`);
     await sleep(2600);
     await evaluate(HELPERS);
     // keep badge toasts out of the portfolio shots

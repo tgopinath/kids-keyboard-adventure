@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { COMPACT, FULL_ROWS, KEYS, LETTER_ROWS, compactSectionOf, type Row } from '../lib/keys';
+import { COMPACT, FULL_ROWS, KEYS, LETTER_ROWS, TOUCH_ROWS, compactSectionOf, type Row } from '../lib/keys';
 import { emitKey, emitKeyUp, useKeyUps, useKeys } from '../lib/input';
 import { sfx, unlockAudio } from '../lib/audio';
 
-export type KbLayout = 'auto' | 'full' | 'letters' | 'numbers';
+export type KbLayout = 'auto' | 'full' | 'letters' | 'numbers' | 'touch';
 
 interface Props {
   layout?: KbLayout;
@@ -28,11 +28,20 @@ interface Props {
   defaultSection?: 'abc' | 'num' | 'more';
   label?: string;
   className?: string;
+  /** another script on the same keys (Tamil 99): printed label, small Shift label and spoken name per key */
+  labels?: Record<string, string>;
+  subs?: Record<string, string>;
+  names?: Record<string, string>;
+  /** language of the printed labels */
+  lang?: string;
+  /** replace the rows of a fixed layout ('touch') */
+  rows?: Row[];
 }
 
 const ARROW_CLUSTER: Row[] = [[{ gap: 3.5 }], [{ gap: 3.5 }], [{ gap: 3.5 }], [{ gap: 3.5 }], [{ gap: 1.5 }, 'ArrowUp', { gap: 1 }], [{ gap: 0.5 }, 'ArrowLeft', 'ArrowDown', 'ArrowRight']];
 /** Short labels for wide keys when they get narrow on phones. */
 const SHORT: Record<string, string> = { Backspace: '⌫', CapsLock: 'Caps', ShiftLeft: '⇧', ShiftRight: '⇧', Enter: '⏎', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', Space: 'Space' };
+const TOUCH_WIDTHS: Record<string, number> = { Space: 5 };
 const NUMBER_ROWS: Row[] = [['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], ['Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], ['Backspace', 'Enter']];
 
 const rowUnits = (r: Row, widths?: Record<string, number>) =>
@@ -41,6 +50,7 @@ const rowUnits = (r: Row, widths?: Record<string, number>) =>
 export function VirtualKeyboard({
   layout = 'auto', glow = [], hint = null, good = null, oops = null, hidden = [], current = null, heat,
   interactive = true, clickSound = true, defaultSection = 'abc', label = 'On-screen keyboard', className = '',
+  labels, subs, names, lang, rows: customRows,
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -76,6 +86,10 @@ export function VirtualKeyboard({
   let extra: Row[] | null = null;
   if (layout === 'letters') rows = LETTER_ROWS;
   else if (layout === 'numbers') rows = NUMBER_ROWS;
+  else if (layout === 'touch') {
+    rows = customRows ?? TOUCH_ROWS;
+    widths = TOUCH_WIDTHS;
+  }
   else if (compact) {
     rows = COMPACT[section].rows;
     widths = COMPACT[section].widths;
@@ -111,14 +125,15 @@ export function VirtualKeyboard({
       isHidden ? 'is-hidden' : '',
       isHidden && current === id ? 'is-current' : '',
     ].join(' ');
-    const single = k.label.length <= 2;
+    const own = labels?.[id];
+    const single = own !== undefined ? [...own].length <= 2 : k.label.length <= 2;
     // Labels must fit their key: on narrow keys use a short label, then shrink the text if needed.
     const room = w * u - gap - 8;
-    let text = k.label;
-    let fs = single ? Math.min(u * 0.46, 30) : Math.min(u * 0.24, 15);
+    let text = own ?? k.label;
+    let fs = single ? Math.min(u * (own !== undefined ? 0.5 : 0.46), 30) : Math.min(u * 0.24, 15);
     const textW = (t: string, f: number) => t.length * f * 0.62;
     if (!single && textW(text, Math.max(fs, 11)) > room && SHORT[id]) text = SHORT[id];
-    if (text.length > 1) fs = Math.max(9, Math.min(fs, room / (text.length * 0.62)));
+    if (text.length > 1 && own === undefined) fs = Math.max(9, Math.min(fs, room / (text.length * 0.62)));
     if (text.length <= 2 && !single) fs = Math.min(u * 0.42, 24);
     const style = {
       flex: "none" as const,
@@ -130,8 +145,8 @@ export function VirtualKeyboard({
     };
     const inner = (
       <>
-        {k.shift && !isHidden && u >= 34 && <span className="sub" aria-hidden>{k.shift}</span>}
-        <span aria-hidden>{isHidden ? '' : text}</span>
+        {(subs ? subs[id] : k.shift) && !isHidden && u >= 34 && <span className="sub" aria-hidden lang={subs ? lang : undefined}>{subs ? subs[id] : k.shift}</span>}
+        <span aria-hidden lang={own !== undefined ? lang : undefined}>{isHidden ? '' : text}</span>
       </>
     );
     if (!interactive) {
@@ -149,7 +164,7 @@ export function VirtualKeyboard({
         data-kind={k.kind}
         data-key={id}
         style={style}
-        aria-label={isHidden ? 'Hidden key' : k.kind === 'letter' ? k.label : k.name}
+        aria-label={isHidden ? 'Hidden key' : names?.[id] ?? (k.kind === 'letter' ? k.label : k.name)}
         onPointerDown={(e) => {
           e.preventDefault();
           setDown((d) => ({ ...d, [id]: true }));
