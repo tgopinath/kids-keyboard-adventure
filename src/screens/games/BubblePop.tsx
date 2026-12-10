@@ -140,7 +140,7 @@ export function BubblePop({ level }: { level: number | null }) {
                     {b && (
                       <motion.button key={b.id} type="button" onPointerDown={(e) => { e.preventDefault(); sfx.key(b.key); press(b.key); }}
                         className="relative grid place-items-center rounded-full font-display font-bold"
-                        style={{ width: size, height: size, fontSize: size * 0.45, color: '#1d1a38', background: `radial-gradient(circle at 32% 28%, #ffffffcc 0 12%, ${b.color}55 13% 60%, ${b.color}aa 100%)`, border: `3px solid ${b.color}`, boxShadow: 'inset 0 -6px 12px rgba(0,0,0,.12)' }}
+                        style={{ width: size, height: size, fontSize: size * 0.45, color: '#1d1a38', background: `radial-gradient(circle at 30% 26%, #ffffffee 0 9%, #ffffff66 10% 16%, transparent 17%), radial-gradient(circle at 70% 78%, #ffffff55 0 10%, transparent 22%), radial-gradient(circle at 50% 45%, ${b.color}33 0 45%, ${b.color}88 78%, ${b.color}cc 100%)`, border: `3px solid ${b.color}`, boxShadow: `inset 0 -8px 14px rgba(0,0,0,.12), inset 0 6px 10px #ffffff66, 0 10px 18px -10px ${b.color}` }}
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 1.6, opacity: 0 }}
